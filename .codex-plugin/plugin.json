@@ -1,6 +1,6 @@
 {
   "name": "flow",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Agent Skills engineering workflows with Wizard, Unslop, decision trails, and code explanations.",
   "author": {
     "name": "epriding"
@@ -12,7 +12,7 @@
   "interface": {
     "displayName": "Flow",
     "shortDescription": "Engineering workflows, setup wizards, and clear explanations.",
-    "longDescription": "Flow combines all 25 Addy Osmani Agent Skills workflows with Wizard from Matt Pocock, five skills from pstack-claude, and ICM Architect.",
+    "longDescription": "Flow combines all 25 Addy Osmani Agent Skills workflows with Wizard from Matt Pocock, five skills from pstack-claude, ICM Architect, and Apple Design from Emil Kowalski.",
     "developerName": "epriding",
     "category": "Productivity",
     "capabilities": [
