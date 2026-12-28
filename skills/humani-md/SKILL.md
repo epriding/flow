@@ -1,87 +1,84 @@
 ---
 name: humani-md
-description: Creates short, readable companions for human review of specs and plans. Use before creating a technical specification or implementation plan for substantial work, or when a material change needs renewed approval. Small fixes that need neither document are outside this workflow.
+description: Writes a short plain-English spec, about one page, that a human can approve before any code exists and the agent then builds from. Use before substantial work such as a new project, a big feature or a multi-phase plan, or when a material change to an approved spec needs renewed approval. Small fixes are outside this workflow.
 ---
 
 # Humani-md
 
 ## Overview
 
-Help the human understand and approve the work before expanding it into a technical spec or plan. Write separate readable companions at the specification and planning stages. Keep the technical documents for implementation detail.
+Write one page the human can read in two minutes, get it approved, then build from that same page. It is the only spec. There is no second technical document unless the project needs one (see step 5).
 
 ## When to Use
 
-- Automatically alongside [spec-driven-development](../spec-driven-development/SKILL.md) and [planning-and-task-breakdown](../planning-and-task-breakdown/SKILL.md) for substantial work.
-- When technical planning or implementation reveals a material change to an approved direction.
-- When explicitly asked for a readable spec or plan.
+- Before a new project, a big feature or a multi-phase plan.
+- When building shows that an approved spec has to change in a way the human would care about.
+- When someone asks for a readable spec.
 
-Do not add documents or approval steps to small, self-contained fixes that need neither a spec nor a plan. Do not create both companions up front. Create each when its stage is reached.
+Skip it for small, self-contained fixes. Skip it when the human has already approved this work, whether in an earlier spec or in the conversation.
 
 ## Process
 
-### 1. Establish the stage and file pair
+### 1. Find out enough to write
 
-Read the request, relevant project context, and existing approvals. Clarify decisions that prevent a useful review. Repository inspection and research may happen before approval; technical document creation and implementation must wait for the applicable approvals.
+Read the request, the relevant code and any earlier approvals. If the ask is unclear, run [interview-me](../interview-me/SKILL.md) first. Reading and research can happen before approval. Building cannot.
 
-Use the project's existing technical document locations. Put each companion beside its counterpart, adding `.human` before the extension. For example, `SPEC.md` pairs with `SPEC.human.md`, and `tasks/plan.md` pairs with `tasks/plan.human.md`. Preserve module ids when specifications are split by module. Do not change technical paths or duplicate an existing companion for the same work. Do not overwrite files belonging to different or unfinished work.
+### 2. Write one page
 
-Apply MD-Slayer when available. Existing authorization to use this workflow can cover companion creation; do not ask again when that authorization is already present. Otherwise, bundle any required file-creation request for the pair, giving concrete paths, purpose, and retention. Present the readable draft in conversation while file permission is unresolved. Permission to create files is separate from approval of their content.
+Save it as `SPEC.md` in the project root, or where the project already keeps its specs. If a file there belongs to other work, leave it alone and use a name such as `SPEC-billing.md`.
 
-### 2. Write for a human decision
-
-Aim for a two-minute read, roughly 300–500 words per companion. Use fewer words for simple work. Include technical terms only when they affect a decision, and explain them in plain language. Keep important limits and uncertainty even when shortening the document.
-
-Cover these questions with short paragraphs or a compact list. Choose headings that suit the work:
+Aim for 300–500 words, and fewer for simple work. Use short paragraphs or a compact list, and cover:
 
 - What problem are we solving, and for whom?
 - What will change, and what is out of scope?
-- What are the main tradeoffs, risks, and unresolved decisions?
-- What does done look like? Describe concrete delivered behavior or artifacts.
-- How will we verify it worked? Describe the evidence or checks for that outcome.
+- What are the main tradeoffs, risks and unresolved decisions?
+- What does done look like? Describe behavior someone could see.
+- How will we check it? Name the checks, and don't imply they have passed.
+- For work with several steps, what order do they happen in?
 
-A readable spec emphasizes what will be built and why. A readable plan uses the approved spec and adds the main steps, their order, important dependencies, and verification checkpoints. Keep code, command inventories, exhaustive file lists, and task-level mechanics in the technical counterpart.
+The agent builds from this page, so keep every exact limit, name or rule that changes the result. Leave out code, file lists and task lists. Explain any technical term the human needs for a decision.
 
-Read and apply [unslop](../unslop/SKILL.md) to every new or revised readable companion before presenting it. Compare the edited version with the draft to preserve facts, qualifications, and confidence. Do not equate shorter writing with clearer writing.
+Then apply `pstack:unslop` to the page, and check that no fact, limit or doubt was lost. If p-stack isn't installed, say so and do the same edit by hand.
 
-### 3. Present and wait
+### 3. Stop for approval
 
-Show the readable version or link its file, identify unresolved decisions, and ask the human to approve it or request changes. End the turn. Do not create the technical counterpart or start implementation while waiting. Silence or permission to create a file is not content approval.
+Show the page or link to it, point out the unresolved decisions, and ask the human to approve it or change it. **End your turn.** Don't write code, a plan or a task list while you wait. Silence isn't approval, and neither is permission to create the file.
 
-After approval, expand the approved direction through the relevant spec or planning skill. Readable approval permits technical expansion; it does not replace that skill's technical review or authorize deployment or other external actions. Do not impose an extra approval of an unchanged readable version when its approval is already established.
+### 4. Build from the same page
 
-### 4. Keep the pair aligned
+Once it is approved, build from it. Don't expand it into another document and don't ask for the same approval again. Approval covers this work only, not a deploy or any other outside action that needs its own permission.
 
-Compare the technical document with its readable companion before presenting it. If planning or implementation changes scope, delivered behavior, material risks, or the definition of done, update the affected companion, apply unslop, explain the difference, and wait for renewed approval before continuing the affected work. Do not present a changed technical document as already approved. Update both companions if both are affected.
+Routine choices inside the approved direction are yours. If the scope, the visible behavior, a material risk or the meaning of done has to change, update the page, say what changed and why, and stop for approval again before continuing the affected work.
 
-Routine implementation choices within the approved direction can proceed without another readable review. Do not invent material changes merely to trigger approval.
+### 5. Add detail only when the project needs it
 
-### 5. Retain or retire together
+Some projects have many exact rules, such as pricing, permissions, a public API or a regulated process. If one page can't hold them, say so when you ask for approval and suggest [spec-driven-development](../spec-driven-development/SKILL.md). It adds the exact rules below the approved page, in the same file.
 
-Follow the technical counterpart's retention policy. Keep readable companions with retained specs and plans. For temporary pairs, apply MD-Slayer's cleanup rules. If MD-Slayer is unavailable, remove current-task temporary pairs only after implementation and verification are complete, nobody still needs them, and lasting information is preserved. Preserve requested deliverables and permanent documents. For older files, obtain the user's explicit deletion selection. Approval of this workflow does not authorize an unrelated documentation purge.
+### 6. Retire it when the work is done
+
+The spec is temporary. Keep it while the work or its review is open. Once the work has shipped and been checked, move any lasting decision somewhere permanent, such as the README or a decision record, then delete the page. Keep it if the human asked to, or if it holds rules the code can't explain. Only delete a spec written for this work. For older files, ask first.
 
 ## Common Rationalizations
 
 | Rationalization | Response |
 |---|---|
-| A summary after the technical document is enough | The human must be able to redirect the work before technical expansion. |
-| Readable approval means we can start coding | Existing technical spec and plan review gates still apply. |
-| The risk makes the document too long | Cut implementation detail, not information needed for approval. |
-| A different outcome is just an implementation choice | Update the companion and obtain approval for the changed outcome. |
+| The code will show what I meant | The human must be able to redirect the work before code exists. |
+| A technical spec would be safer | A second document drifts from the first. Put the exact rule on the page. |
+| The risks make the page too long | Cut implementation detail, not what the human needs to decide. |
+| A different outcome is just an implementation choice | If the human would notice it, update the page and ask. |
 
 ## Red Flags
 
-- Writing the technical counterpart before readable approval.
-- Hiding material risks or unresolved decisions behind reassuring prose.
-- Creating both readable stages before the spec has been reviewed.
-- Treating routine implementation choices as new approval gates.
-- Keeping or deleting companion files without considering their counterparts and remaining readers.
+- Code, a plan or a task list exists before approval.
+- A second document restates the spec.
+- Reassuring wording hides a risk or an open decision.
+- A small fix, or work already approved, is made to wait for approval.
+- The spec is still there long after the work shipped.
 
 ## Verification
 
-- [ ] Each readable file is beside the intended counterpart, without overwriting unrelated work.
-- [ ] The document explains scope, tradeoffs, risks, what done looks like, and verification in a roughly two-minute read.
-- [ ] A readable plan includes the main steps and their order.
-- [ ] Unslop was applied without changing facts or uncertainty.
-- [ ] Readable approval preceded technical expansion, and existing technical review gates remain intact.
-- [ ] Material changes received renewed approval; routine choices did not create unnecessary gates.
-- [ ] Retention or cleanup follows the counterpart's policy and preserves required context.
+- [ ] There is one spec, about a page long, and it overwrote nobody else's file.
+- [ ] It covers the problem, the scope, risks and open decisions, what done looks like, and how it will be checked.
+- [ ] `pstack:unslop` was applied without changing facts or doubts.
+- [ ] The turn ended after the page was shown, and approval came before any code.
+- [ ] Material changes were approved again. Routine choices weren't.

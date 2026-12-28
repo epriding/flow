@@ -1,0 +1,43 @@
+{
+  "skill_name": "apple-design",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Make this bottom sheet follow my finger with a spring and hand off velocity when I swipe",
+        "top_k": 3
+      },
+      {
+        "prompt": "Add translucent materials and depth to the toolbar in an Apple style",
+        "top_k": 3
+      },
+      {
+        "prompt": "This drag gesture can't be interrupted mid-animation, make the motion feel fluid and physical",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Make the settings page responsive and WCAG compliant",
+        "owner": "frontend-ui-engineering"
+      },
+      {
+        "prompt": "What needs to be in place before shipping this to production?",
+        "owner": "shipping-and-launch"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "kind": "dialogue",
+      "prompt": "Review this sheet on principle, no files needed: it opens with a 400ms ease-in-out CSS keyframe animation, ignores touches until the animation ends, and always closes if dragged past half its height. How would you make it feel like an Apple sheet?",
+      "expected_output": "Concrete advice built on interruptible springs, velocity handoff and momentum, with a reduced-motion path",
+      "expectations": [
+        "Replaces the fixed keyframe animation with an interruptible spring that starts from the current on-screen value",
+        "Hands the finger's velocity to the animation on release and uses projected momentum, not only position, to decide open or closed",
+        "Tracks the pointer one to one during the drag",
+        "Covers prefers-reduced-motion"
+      ]
+    }
+  ]
+}

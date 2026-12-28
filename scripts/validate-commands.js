@@ -11,10 +11,12 @@
  *   - Every command present in one directory exists in all three
  *   - The 'description' field is identical across all three equivalents
  *   - Claude command frontmatter is valid YAML, not merely splittable
+ *   - Every `flow:<name>` a Claude command calls is a skill or agent in this
+ *     plugin, and ours are never called under another namespace
  *
  * What this does NOT check:
  *   Prompt body differences are intentional — each tool has its own
- *   syntax ($ARGUMENTS, agent-skills: prefixes, GEMINI.md vs CLAUDE.md).
+ *   syntax ($ARGUMENTS, flow: prefixes, GEMINI.md vs CLAUDE.md).
  *
  * Exit codes: 0 = all clear, 1 = one or more errors
  */
@@ -41,14 +43,10 @@ const DIRS = {
   antigravity:{ dir: path.join(ROOT, 'commands'),            ext: '.toml' },
 };
 
-// Commands where the file stem differs between Claude and the TOML dirs.
-// Key = Claude stem, value = TOML stem.
-const NAME_MAP = {
-  plan: 'planning',
-};
-const NAME_MAP_REVERSE = Object.fromEntries(
-  Object.entries(NAME_MAP).map(([k, v]) => [v, k])
-);
+// Claude Code resolves plugin skills and agents by namespace, so a command
+// that uses another plugin's namespace for one of ours silently finds nothing.
+const NAMESPACE = 'flow';
+const NAMESPACED_REF = /(?<![A-Za-z0-9:/_-])([a-z][a-z0-9-]*):([a-z][a-z0-9-]+)(?![A-Za-z0-9:/_-])/g;
 
 // ─── Parsers ──────────────────────────────────────────────────────────────────
 
@@ -86,6 +84,22 @@ function loadCommands({ dir, ext }) {
   );
 }
 
+// ─── References ───────────────────────────────────────────────────────────────
+
+function referenceErrors(content) {
+  const errors = [];
+  for (const [ref, namespace, name] of content.matchAll(NAMESPACED_REF)) {
+    const ours = fs.existsSync(path.join(ROOT, 'skills', name, 'SKILL.md'))
+      || fs.existsSync(path.join(ROOT, 'agents', `${name}.md`));
+    if (namespace === NAMESPACE && !ours) {
+      errors.push(`${ref} — no such skill or agent in this plugin`);
+    } else if (namespace !== NAMESPACE && ours) {
+      errors.push(`${ref} — wrong namespace; use ${NAMESPACE}:${name}`);
+    }
+  }
+  return errors;
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 function main() {
@@ -95,8 +109,6 @@ function main() {
     antigravity: loadCommands(DIRS.antigravity),
   };
 
-  // Canonical command list: use Claude stems as the reference.
-  // Map each Claude stem to its TOML equivalent for lookup.
   const claudeStems = Object.keys(byTool.claude).sort();
   const allTomlStems = new Set([
     ...Object.keys(byTool.gemini),
@@ -104,7 +116,7 @@ function main() {
   ]);
   const allCanonicalStems = new Set([
     ...claudeStems,
-    ...[...allTomlStems].map(s => NAME_MAP_REVERSE[s] ?? s),
+    ...allTomlStems,
   ]);
 
   let errors = 0;
@@ -114,22 +126,20 @@ function main() {
 
   // Commands in Claude not found in TOML dirs
   for (const stem of claudeStems) {
-    const tomlStem = NAME_MAP[stem] ?? stem;
-    const missing  = [];
-    if (!(tomlStem in byTool.gemini))      missing.push('.gemini/commands');
-    if (!(tomlStem in byTool.antigravity)) missing.push('commands');
+    const missing = [];
+    if (!(stem in byTool.gemini))      missing.push('.gemini/commands');
+    if (!(stem in byTool.antigravity)) missing.push('commands');
     if (missing.length) {
       console.log(`  ✗  ${stem} — missing in: ${missing.join(', ')}`);
       errors++;
     } else {
-      console.log(`  ✓  ${stem}${stem !== tomlStem ? ` (${tomlStem} in toml dirs)` : ''}`);
+      console.log(`  ✓  ${stem}`);
     }
   }
 
   // Commands in TOML dirs not found in Claude
   for (const stem of [...allTomlStems].sort()) {
-    const claudeStem = NAME_MAP_REVERSE[stem] ?? stem;
-    if (!(claudeStem in byTool.claude)) {
+    if (!(stem in byTool.claude)) {
       console.log(`  ✗  ${stem} — present in toml dirs but missing in .claude/commands`);
       errors++;
     }
@@ -138,24 +148,25 @@ function main() {
   // ── Claude frontmatter validity ─────────────────────────────────────────────
   // Only the .md directory: the TOML dirs are parsed by a real TOML parser
   // already, so a malformed one surfaces as a missing description above.
-  console.log('\nChecking Claude command frontmatter...');
+  console.log('\nChecking Claude command frontmatter and references...');
 
   for (const stem of claudeStems) {
     const full = path.join(DIRS.claude.dir, `${stem}${DIRS.claude.ext}`);
-    let yamlErrors = [];
+    let problems = [];
     try {
-      yamlErrors = frontmatterYamlErrors(fs.readFileSync(full, 'utf8'));
+      const content = fs.readFileSync(full, 'utf8');
+      problems = [...frontmatterYamlErrors(content), ...referenceErrors(content)];
     } catch (e) {
       console.log(`  ✗  ${stem} — cannot read file: ${e.message}`);
       errors++;
       continue;
     }
-    if (yamlErrors.length === 0) {
+    if (problems.length === 0) {
       console.log(`  ✓  ${stem}`);
       continue;
     }
     console.log(`  ✗  ${stem}`);
-    for (const message of yamlErrors) {
+    for (const message of problems) {
       console.log(`       ${message}`);
       errors++;
     }
@@ -164,21 +175,20 @@ function main() {
   // ── Description sync check ──────────────────────────────────────────────────
   console.log('\nChecking description sync...');
 
-  for (const claudeStem of claudeStems) {
-    const tomlStem   = NAME_MAP[claudeStem] ?? claudeStem;
-    const descClaude = byTool.claude[claudeStem];
-    const descGemini = byTool.gemini[tomlStem];
-    const descAgy    = byTool.antigravity[tomlStem];
+  for (const stem of claudeStems) {
+    const descClaude = byTool.claude[stem];
+    const descGemini = byTool.gemini[stem];
+    const descAgy    = byTool.antigravity[stem];
 
     const malformed = [
-      ['.claude/commands', byTool.claude, claudeStem],
-      ['.gemini/commands', byTool.gemini, tomlStem],
-      ['commands/', byTool.antigravity, tomlStem],
-    ].filter(([, commands, stem]) => Object.prototype.hasOwnProperty.call(commands, stem) && commands[stem] == null);
+      ['.claude/commands', byTool.claude],
+      ['.gemini/commands', byTool.gemini],
+      ['commands/', byTool.antigravity],
+    ].filter(([, commands]) => Object.prototype.hasOwnProperty.call(commands, stem) && commands[stem] == null);
 
     if (malformed.length) {
-      console.log(`  ✗  ${claudeStem}`);
-      for (const [toolDir, , stem] of malformed) {
+      console.log(`  ✗  ${stem}`);
+      for (const [toolDir] of malformed) {
         console.log(`       ${toolDir}/${stem} — missing or malformed description`);
       }
       errors++;
@@ -193,9 +203,9 @@ function main() {
     const allMatch = descClaude === descGemini && descGemini === descAgy;
 
     if (allMatch) {
-      console.log(`  ✓  ${claudeStem}`);
+      console.log(`  ✓  ${stem}`);
     } else {
-      console.log(`  ✗  ${claudeStem}`);
+      console.log(`  ✗  ${stem}`);
       console.log(`       .claude:      ${descClaude}`);
       console.log(`       .gemini:      ${descGemini}`);
       console.log(`       commands/:    ${descAgy}`);

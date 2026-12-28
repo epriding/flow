@@ -29,12 +29,12 @@
     ],
     "negative": [
       {
-        "prompt": "Rename these variables for clarity",
-        "owner": "code-simplification"
+        "prompt": "Set a coverage threshold and stop the agent skipping tests",
+        "owner": "constraint-driven-development"
       },
       {
-        "prompt": "Set up the release tagging workflow",
-        "owner": "git-workflow-and-versioning"
+        "prompt": "Restructure this folder into an ICM workspace",
+        "owner": "icm-architect"
       }
     ]
   },

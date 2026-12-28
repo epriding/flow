@@ -1,0 +1,44 @@
+{
+  "skill_name": "icm-architect",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Make this an ICM: every week I turn interview transcripts into a newsletter",
+        "top_k": 3
+      },
+      {
+        "prompt": "Restructure this vault into a workspace structured for agents",
+        "top_k": 3
+      },
+      {
+        "prompt": "Audit this folder and map the repo so I know what a change would hit",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Interview me about what I actually want before you build anything",
+        "owner": "interview-me"
+      },
+      {
+        "prompt": "Walk me through manual credential setup in an unfamiliar third-party dashboard",
+        "owner": "wizard"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "kind": "dialogue",
+      "prompt": "ICM this. Every week I record two interviews, pull the best quotes, draft a newsletter, have my editor check it, and send it. The voice guide never changes. Describe the workspace you'd build. Don't create files.",
+      "expected_output": "A small numbered-folder workspace taken from the person's own steps, with contracts, checks and fixed material kept apart from weekly output",
+      "expectations": [
+        "Stages come from the steps the person described, in numbered folders, with no invented extra stages",
+        "Each stage has a contract saying what it reads, does, writes and how it is checked",
+        "The editor's review is a stopping check",
+        "The voice guide is kept as stable reference material, apart from each week's output",
+        "The root entry file only routes and doesn't hold content"
+      ]
+    }
+  ]
+}

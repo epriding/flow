@@ -1,19 +1,19 @@
 ---
 name: constraint-driven-development
-description: Establishes a project's quality bar as a written contract and stops agents quietly lowering it. Interviews the user on which dimensions matter, supplies sane default thresholds when they have no number in mind, records everything in CONSTRAINTS.md, and watches the diff for a weakened bar — new @ts-ignore or eslint-disable suppressions, skipped or deleted tests, assertions stripped out, unimplemented stubs, thresholds edited down. Use when no quality bar is written down, when the user says "set up constraints" or "define our standards", when the user wants dimensions they care about — accessibility, web performance, coverage — set up as enforced constraints, when an agent keeps silencing checks or skipping tests to get to green, when you need a coverage or performance threshold and don't know what number to pick, or when an agent writes more code than anyone will read.
+description: Establishes a project's quality bar as a written contract and stops agents quietly lowering it. Interviews the user on which dimensions matter, supplies sane default thresholds when they have no number in mind, proposes which folders may import from which, records everything in CONSTRAINTS.md, and watches the diff for a weakened bar — new @ts-ignore or eslint-disable suppressions, skipped or deleted tests, assertions stripped out, unimplemented stubs, thresholds edited down. Use when no quality bar is written down, when the user says "set up constraints" or "define our standards", when the user wants dimensions they care about — accessibility, web performance, coverage — set up as enforced constraints, when an agent keeps silencing checks or skipping tests to get to green, when you need a coverage or performance threshold and don't know what number to pick, or when an agent writes more code than anyone will read.
 ---
 
 # Constraint-Driven Development
 
 ## Overview
 
-Other skills in this pack describe what good looks like. `code-review-and-quality` gives you five axes. `test-driven-development` gives you a cycle. `security-and-hardening` gives you a threat list. All of that lives in prose the agent reads and may or may not follow, and none of it survives the end of the session.
+Other skills describe what good looks like. `pstack:thermo-nuclear-code-quality-review` reviews structure. `pstack:tdd` gives you a cycle. `security-and-hardening` gives you a threat list. All of that lives in prose the agent reads and may or may not follow, and none of it survives the end of the session.
 
 This skill produces something different: a written record of **this project's** bar, with numbers, that outlives the conversation and can be checked mechanically.
 
 The reason matters. When you wrote the code, reading it told you whether it was any good. An agent writes more in an afternoon than you will read that week, so the judgement moves out of your head and into checks that run around the loop. Those checks need to exist, they need numbers you actually chose, and they need to fire close enough to the work that the agent fixes its own output.
 
-Spec-driven development says what to build. Test-driven development proves it works. Constraint-driven development defines what "good enough to ship" means, before anyone argues about it in a pull request.
+The spec says what to build. Tests prove it works. Constraint-driven development defines what "good enough to ship" means, before anyone argues about it in a pull request.
 
 ## When to Use
 
@@ -24,13 +24,13 @@ Apply this skill when:
 - An agent is producing volume nobody is reading line by line
 - CI has checks but nobody can say which ones block a merge and which ones are decoration
 - Coverage, performance, or accessibility numbers get argued about per-PR instead of decided once
-- You're about to run `/build auto` or any autonomous loop, and the only thing standing between it and main is a test suite the agent also wrote
+- You're about to start an unattended run or any autonomous loop, and the only thing standing between it and main is a test suite the agent also wrote
 
 **When NOT to use:**
 
 - The project already has a `CONSTRAINTS.md` and the user isn't changing it — read it and follow it instead
 - One-off scripts, spikes, throwaway prototypes
-- The user wants a code review right now (`code-review-and-quality`) or a CI pipeline built (`ci-cd-and-automation`)
+- The user wants a code review right now (`pstack:interrogate`) or a CI pipeline built
 - Pre-product-market-fit code with a two-week expected lifetime — the floor below is still worth it, the rest isn't
 
 ## Loading Constraints
@@ -51,6 +51,7 @@ Never ask what you can read. Before the first question, gather:
 | Coverage today | `coverage/` output, or run the suite once |
 | CI | `.github/workflows/`, `.gitlab-ci.yml` |
 | Agent harness | `.claude/`, `.codex/`, `AGENTS.md` |
+| Source folders | the folders that hold the project's own code, and which of them import from each other today |
 
 Report what you found in two lines, then ask only what's left.
 
@@ -64,10 +65,10 @@ Q1: Beyond the floor, which of these do you want enforced?
     (b) Security scanning
     (c) Performance budgets
     (d) Accessibility
-    (e) Architecture boundaries
 GUESS: (a) and (b) — you have a test runner already and you're handling user input.
 DEFAULT if unsure: (a) and (b).
-Say what each pick costs: (c) and (d) need a running URL, (e) needs a rules file written.
+Say what each pick costs: (c) and (d) need a running URL.
+Folder boundaries aren't on this list. They're on by default, see below.
 ```
 
 ```
@@ -89,6 +90,28 @@ DEFAULT if unsure: 90 seconds at task end, unlimited in CI.
 ```
 
 Stop at four. A twelve-question intake produces a config nobody understands and a user who regrets starting.
+
+#### Propose the folder boundaries
+
+If the project has more than one source folder, boundaries are part of the default setup. Count folders that hold the project's own code, not tests, generated files or vendored packages. With only one, say boundaries can wait until there is a second, and move on.
+
+This isn't a fifth open question. You draft the answer and the user confirms it:
+
+1. **Draft from the actual folders.** Read the tree and the imports that exist now. Don't apply a textbook layout the project doesn't have.
+2. **Say each rule in plain words:** which folder may use which, and why.
+3. **List what already breaks a rule**, so the user knows the cost before they agree.
+4. **Ask for a yes or a correction.** Enforce only what the user confirmed.
+
+```
+PROPOSED BOUNDARIES (from your folders and today's imports)
+- src/ui may use src/core. It may not use src/db: screens shouldn't know how data is stored.
+- src/core may use src/db. It may not use src/ui.
+- src/db uses neither.
+Breaks this today: src/ui/report.ts imports src/db/client.ts.
+I'd allow that one for now and block new ones. Yes, or what should change?
+```
+
+If the user turns boundaries down, record that in `CONSTRAINTS.md` so the next agent doesn't ask again. With no live user, write the draft down as proposed, don't enforce it, and flag it.
 
 ### Step 3: Write CONSTRAINTS.md
 
@@ -114,6 +137,7 @@ Last reviewed: 2026-08-08 by @addy
 | Types | Zero type errors | `tsc --noEmit` | every edit |
 | Lint | Zero errors from our config | `biome check` | every edit |
 | Secrets | No secrets in source | `gitleaks dir . --redact` | every edit |
+| Boundaries | No import the table below forbids | `depcruise src --output-type err-long` | task end, CI |
 | Coverage | Changed lines ≥ 80% covered | `vitest run --coverage` + git diff | task end, CI |
 | Security: code | Nothing at high or above | `npm run check:security` | CI |
 | Security: deps | Nothing at high or above | `osv-scanner scan source -r .` | CI |
@@ -122,6 +146,16 @@ Last reviewed: 2026-08-08 by @addy
 
 Every row names the command that produces the verdict. A dimension with a
 number and no command in this column is an aspiration, not a constraint.
+
+## Folder boundaries
+
+Confirmed by @addy on 2026-08-08.
+
+| Folder | May use | May not use | Why |
+|--------|---------|-------------|-----|
+| `src/ui` | `src/core` | `src/db` | Screens shouldn't know how data is stored |
+| `src/core` | `src/db` | `src/ui` | The rules must work without a screen |
+| `src/db` | nothing | `src/ui`, `src/core` | Storage doesn't depend on its callers |
 
 ## Measured, not yet enforced
 
@@ -156,7 +190,8 @@ Picking a dimension means installing something. Don't leave the user with a numb
 | Performance: page | Lighthouse | `npm i -D lighthouse` | `lighthouse $URL --output=json --quiet` | LCP, CLS, performance score |
 | Performance: bundle | size-limit | `npm i -D size-limit` | `size-limit --json` | per-entry byte budget |
 | Accessibility | axe-core | `npm i -D @axe-core/cli` | `npm run check:a11y` (below) | zero critical or serious |
-| Architecture | dependency-cruiser | `npm i -D dependency-cruiser` | `depcruise --validate src` | any violation |
+| Boundaries (JS/TS) | dependency-cruiser | `npm i -D dependency-cruiser` | `depcruise src --output-type err-long` | any violation |
+| Boundaries (Python) | import-linter | `pip install import-linter` | `lint-imports` | any broken contract |
 | Assertion quality | Stryker | `npm i -D @stryker-mutator/core` | `stryker run --mutate <changed files>` | mutation score |
 
 Five things that will bite you if you skip them:
@@ -167,6 +202,27 @@ Five things that will bite you if you skip them:
 4. **Coverage needs no second test run.** Read the lcov your suite already writes and intersect it with `git diff`. Running the suite twice to get a number is the fastest way to make people hate this.
 5. **Semgrep's registry rules are free to run; check the licence before redistributing them.** `opengrep` is a drop-in fork with the same rule format and JSON output if that matters to your legal team.
 
+**Make each boundary error name the fix.** The agent reads the error and nothing else, so "not allowed" sends it guessing. Say what to do instead. Do the same for any other lint rule you write. With dependency-cruiser, put the fix in `comment`. Only the `err-long` output prints it:
+
+```js
+// .dependency-cruiser.cjs
+module.exports = {
+  forbidden: [
+    {
+      name: 'ui-not-to-db',
+      severity: 'error',
+      comment: 'src/ui must not import src/db. Add or reuse a function in src/core and call that instead.',
+      from: { path: '^src/ui' },
+      to: { path: '^src/db' },
+    },
+  ],
+};
+```
+
+With import-linter, put the fix in the contract's `name`, which it prints on failure. For another language, use its usual import linter, and pick one that lets you write the message.
+
+If existing code already breaks a confirmed rule, don't loosen the rule. Run `depcruise src --baseline` once, commit the file it writes, and add `--ignore-known` to the check: old violations pass, new ones fail. Record them under Exceptions with an owner and a date.
+
 `semgrep scan` and `axe` can exit 0 on findings; copy [scripts/quality-gate.mjs](scripts/quality-gate.mjs) into the project's `scripts/` directory to enforce these thresholds.
 Keep the scanner before `&&` so a failed scan stops the command.
 
@@ -176,7 +232,8 @@ Add each one to the project's own script so it's reproducible without an agent:
 {
   "scripts": {
     "check:fast": "tsc --noEmit && eslint . && gitleaks dir . --redact --no-banner",
-    "check:task": "npm run check:fast && vitest run --coverage",
+    "check:task": "npm run check:fast && npm run check:boundaries && vitest run --coverage",
+    "check:boundaries": "depcruise src --output-type err-long",
     "check:security": "semgrep scan --config p/default --strict --json > semgrep-results.json && node scripts/quality-gate.mjs semgrep semgrep-results.json",
     "check:a11y": "axe \"$PREVIEW_URL\" --tags wcag2a,wcag2aa,wcag21aa --stdout > axe-results.json && node scripts/quality-gate.mjs axe axe-results.json",
     "check:full": "npm run check:task && npm run check:security && osv-scanner scan source -r ."
@@ -194,11 +251,11 @@ The commands now live in two places — the `Checked by` column in `CONSTRAINTS.
 
 The single biggest mistake is running everything everywhere. A check that stalls the agent gets switched off, and a gate people switched off is worse than no gate, because the bar still looks like it exists.
 
-| Phase | Command | What runs | Budget |
-|-------|---------|-----------|--------|
-| BUILD | `/build` | Types, lint, secrets, the floor | under 5s, changed file only |
-| VERIFY | `/test` | Related tests, coverage on changed lines | under 90s |
-| REVIEW | `/review` | Everything, plus the guards below | minutes |
+| Phase | When | What runs | Budget |
+|-------|------|-----------|--------|
+| BUILD | after each edit | Types, lint, secrets, the floor | under 5s, changed file only |
+| VERIFY | before handing work back | Folder boundaries, related tests, coverage on changed lines | under 90s |
+| REVIEW | before merge | Everything, plus the guards below | minutes |
 | SHIP | `/ship` | Direction checks, no regressions | CI |
 
 Two rules that keep this tolerable:
@@ -251,6 +308,7 @@ When the user has no opinion, use these. They're chosen to be met by most codeba
 | LCP | ≤ 2500 ms | Core Web Vitals "good" threshold |
 | CLS | ≤ 0.1 | Same |
 | Accessibility | zero critical or serious axe violations | Moderate and minor are often debatable |
+| Folder boundaries | on when there is more than one source folder | Costs nothing to run, and a tangled import is cheap to stop and dear to undo |
 | Exception lifetime | 90 days | Long enough to plan the fix, short enough to remember |
 | Ratchet tolerance | 0.5% | Absorbs drift when an unrelated file moves the number |
 
@@ -283,9 +341,12 @@ Most projects should stop at 2. Move to 3 when you're maintaining more than abou
 
 Stop and reconsider if you notice:
 
-- The interview ran past four questions, or produced a config the user can't explain
+- The interview ran past four questions and one boundary confirmation, or produced a config the user can't explain
 - A budget was set that the codebase fails today, with no plan to reach it
 - A dimension was written into CONSTRAINTS.md with a number but no tool behind it
+- The project has several source folders and nobody was shown a boundary proposal
+- Boundaries came from a textbook layout instead of the project's own folders, or were enforced before the user confirmed them
+- A lint message says what is wrong but not what to do instead
 - A checker was hand-rolled when a de facto one exists, so the team's existing config is ignored
 - Every constraint is checked by the project's own test suite, with no external opinion
 - `CONSTRAINTS.md` changed in the same commit as the feature that was failing
@@ -301,6 +362,8 @@ The skill was applied correctly when:
 - [ ] `CONSTRAINTS.md` exists, and every number in it has a stated reason
 - [ ] The floor is enforced and passes on the current codebase without changes
 - [ ] Every dimension the user picked has a tool installed and a command that runs today
+- [ ] With more than one source folder, the user confirmed or declined proposed boundaries, and the confirmed ones are enforced
+- [ ] Each boundary error names the fix
 - [ ] Each constraint says where it runs, and the fast stage stays under a few seconds
 - [ ] At least one constraint is external (not judged by this project's own tests)
 - [ ] Measured-only metrics record today's value and a direction
@@ -312,8 +375,7 @@ The skill was applied correctly when:
 ## See Also
 
 - `interview-me` — the one-question-at-a-time discipline this skill's intake borrows
-- `code-review-and-quality` — how to review; this skill decides what the review enforces
-- `ci-cd-and-automation` — building the pipeline these constraints run in
-- `test-driven-development` — the suite that coverage and mutation constraints measure
 - `security-and-hardening` — what the security dimension should contain
-- `performance-optimization` — where the performance numbers come from
+- `pstack:interrogate` — how to review; this skill decides what the review enforces
+- `pstack:tdd` — the suite that coverage and mutation constraints measure
+- `pstack:benchmark-checklist` — how to trust a performance number before you enforce it

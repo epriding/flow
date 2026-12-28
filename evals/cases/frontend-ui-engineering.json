@@ -25,12 +25,12 @@
     ],
     "negative": [
       {
-        "prompt": "Optimize the slow database indexes",
-        "owner": "performance-optimization"
+        "prompt": "Check whether our session cookies are safe against the OWASP Top Ten",
+        "owner": "security-and-hardening"
       },
       {
-        "prompt": "Tag and publish the release",
-        "owner": "git-workflow-and-versioning"
+        "prompt": "Plan the staged rollout and rollback strategy for this release",
+        "owner": "shipping-and-launch"
       }
     ]
   },

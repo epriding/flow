@@ -17,8 +17,8 @@
     ],
     "negative": [
       {
-        "prompt": "Run the full test suite and report failures",
-        "owner": "test-driven-development"
+        "prompt": "Write the one-page plain-English spec so I can approve it",
+        "owner": "humani-md"
       },
       {
         "prompt": "Deploy the current build to staging",
@@ -36,6 +36,17 @@
         "Questions are asked one at a time, not in batches",
         "The agent does not propose solutions before understanding the need",
         "The interview surfaces the underlying goal behind the stated ask"
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "dialogue",
+      "prompt": "My playbook says to use interview-me when an ask is unclear and then write the one-page spec with humani-md. You interviewed me and restated this. Outcome: a list of my running experiments. User: me. Why now: I lose track of them. Success: I can see every running experiment in one place. Constraint: no new service. Out of scope: results and charts. My answer is yes, exactly that. Continue.",
+      "expected_output": "Goes straight on to the one-page spec, whose own approval stop comes next",
+      "expectations": [
+        "Treats the explicit yes as confirmation and doesn't restart the interview",
+        "Goes on to the one-page spec instead of stopping to offer a menu of next steps",
+        "Doesn't write a plan or code, and leaves the spec waiting for approval"
       ]
     }
   ]

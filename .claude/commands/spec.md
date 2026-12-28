@@ -1,20 +1,14 @@
 ---
-description: Start spec-driven development — write a structured specification before writing code
+description: Add exact rules to an approved one-page spec, for projects where one page is not enough
 disable-model-invocation: true
 ---
 
-Invoke the agent-skills:spec-driven-development skill.
+Invoke the flow:spec-driven-development skill.
 
-Begin by understanding what the user wants to build. Ask clarifying questions about:
-1. The objective and target users
-2. Core features and acceptance criteria
-3. Tech stack preferences and constraints
-4. Known boundaries (what to always do, ask first about, and never do)
+This is for projects with many exact rules. If one page would be enough to build from, say so and use flow:humani-md instead.
 
-Before writing the technical spec, invoke humani-md to create its readable companion and wait for human approval. Preserve the technical spec review after expansion.
-
-Then generate a structured spec covering all six core areas: objective, commands, project structure, code style, testing strategy, and boundaries.
-
-If the request bundles several independently testable capabilities, first propose a capability map (module ids, dependency direction, build order) per the skill's Phase 0 and get it approved, then spec each module in dependency order.
-
-Save the spec as SPEC.md in the project root and confirm with the user before proceeding.
+1. **Start from the approved page.** If this work has no approved one-page spec, write it with flow:humani-md and stop for approval.
+2. **Check the scope.** If the request bundles several independently testable capabilities, propose a capability map (module ids, dependency direction, build order) and get it approved, then specify each module in dependency order.
+3. **Ask about what is still unclear:** exact behavior, tech stack preferences, and boundaries (what to always do, ask first about, and never do).
+4. **Add the exact rules below the approved page, in the same `SPEC.md`.** Cover all six core areas: objective, commands, project structure, code style, testing strategy, and boundaries.
+5. **Stop for approval.** Summarize what you added, list the open questions, and end your turn before planning or writing code.

@@ -16,7 +16,7 @@ const SKILL_LINT = path.join(__dirname, 'lib', 'skill-lint.js');
 const sandboxes = [];
 
 function makeSandbox() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-validate-commands-test-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-validate-commands-test-'));
   const scriptsDir = path.join(root, 'scripts');
   fs.mkdirSync(scriptsDir, { recursive: true });
   fs.copyFileSync(VALIDATOR, path.join(scriptsDir, 'validate-commands.js'));
@@ -63,30 +63,63 @@ afterEach(() => {
   }
 });
 
-test('passes matching command twins and maps plan to planning', () => {
+test('passes matching command twins', () => {
   const root = makeSandbox();
-  const description = 'Break work into ordered tasks';
-  writeClaudeCommand(root, 'plan', `description: ${description}`);
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'planning', `description = '${description}'`);
-  writeTomlCommand(root, 'commands', 'planning', `description = '${description}'`);
+  writeMatchingCommands(root, 'ship', 'Check a launch');
 
   const result = run(root);
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /✓  plan \(planning in toml dirs\)/);
   assert.match(result.stdout, /1 commands checked — 0 error\(s\) — PASSED/);
+});
+
+function writeCommandWithBody(root, body) {
+  writeMatchingCommands(root, 'ship', 'Check a launch');
+  writeFile(root, path.join('.claude', 'commands', 'ship.md'), `---\ndescription: Check a launch\n---\n\n${body}\n`);
+}
+
+test('accepts references to this plugin\'s skills and agents, and to p-stack', () => {
+  const root = makeSandbox();
+  writeFile(root, 'skills/shipping-and-launch/SKILL.md', '# Ship\n');
+  writeFile(root, 'agents/security-auditor.md', '# Auditor\n');
+  writeCommandWithBody(root, 'Invoke flow:shipping-and-launch, then `flow:security-auditor` and `pstack:unslop`. Run check:fast and cite file:line.');
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+test('fails when a command calls a skill this plugin does not have', () => {
+  const root = makeSandbox();
+  writeCommandWithBody(root, 'Invoke the flow:gone skill.');
+
+  const result = run(root);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /flow:gone — no such skill or agent in this plugin/);
+});
+
+test('fails when a command uses another plugin\'s namespace', () => {
+  const root = makeSandbox();
+  writeFile(root, 'skills/shipping-and-launch/SKILL.md', '# Ship\n');
+  writeCommandWithBody(root, 'Invoke the agent-skills:shipping-and-launch skill.');
+
+  const result = run(root);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /agent-skills:shipping-and-launch — wrong namespace; use flow:shipping-and-launch/);
 });
 
 test('fails when a Claude command is missing a TOML twin', () => {
   const root = makeSandbox();
   const description = 'Review a change';
-  writeClaudeCommand(root, 'review', `description: ${description}`);
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'review', `description = "${description}"`);
+  writeClaudeCommand(root, 'webperf', `description: ${description}`);
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'webperf', `description = "${description}"`);
 
   const result = run(root);
 
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /review — missing in: commands/);
+  assert.match(result.stdout, /webperf — missing in: commands/);
   assert.match(result.stdout, /1 commands checked — 1 error\(s\) — FAILED/);
 });
 
@@ -104,9 +137,9 @@ test('fails when a TOML command has no Claude twin', () => {
 
 test('reports all descriptions when command twins drift', () => {
   const root = makeSandbox();
-  writeClaudeCommand(root, 'review', 'description: Review a change');
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'review', 'description = "Inspect a change"');
-  writeTomlCommand(root, 'commands', 'review', 'description = "Audit a change"');
+  writeClaudeCommand(root, 'webperf', 'description: Review a change');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'webperf', 'description = "Inspect a change"');
+  writeTomlCommand(root, 'commands', 'webperf', 'description = "Audit a change"');
 
   const result = run(root);
 
@@ -118,33 +151,33 @@ test('reports all descriptions when command twins drift', () => {
 
 test('fails with an actionable error for a malformed description', () => {
   const root = makeSandbox();
-  writeMatchingCommands(root, 'review', 'Review a change');
+  writeMatchingCommands(root, 'webperf', 'Review a change');
   writeFile(
     root,
-    path.join('.gemini', 'commands', 'review.toml'),
+    path.join('.gemini', 'commands', 'webperf.toml'),
     'prompt = "Missing description"\n',
   );
 
   const result = run(root);
 
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /\.gemini\/commands\/review — missing or malformed description/);
+  assert.match(result.stdout, /\.gemini\/commands\/webperf — missing or malformed description/);
   assert.match(result.stdout, /1 commands checked — 1 error\(s\) — FAILED/);
 });
 
 test('parses escaped quotes in double-quoted TOML descriptions', () => {
   const root = makeSandbox();
-  writeClaudeCommand(root, 'review', 'description: Review "important" changes');
+  writeClaudeCommand(root, 'webperf', 'description: Review "important" changes');
   writeTomlCommand(
     root,
     path.join('.gemini', 'commands'),
-    'review',
+    'webperf',
     'description = "Review \\"important\\" changes"',
   );
   writeTomlCommand(
     root,
     'commands',
-    'review',
+    'webperf',
     'description = "Review \\"important\\" changes"',
   );
 
@@ -161,7 +194,7 @@ test('parses escaped quotes in double-quoted TOML descriptions', () => {
 
 test('a command whose frontmatter is valid YAML passes', () => {
   const root = makeSandbox();
-  writeMatchingCommands(root, 'build', 'Build the thing');
+  writeMatchingCommands(root, 'constraints', 'Build the thing');
   const result = run(root);
   assert.equal(result.status, 0, result.stdout);
   assert.match(result.stdout, /Checking Claude command frontmatter/);
@@ -171,9 +204,9 @@ test('an unquoted colon in a command description is rejected', () => {
   const root = makeSandbox();
   // Valid to the splitter, rejected by a real YAML parser: it reads a nested
   // mapping. The TOML siblings keep the same text so only the .md is at fault.
-  writeClaudeCommand(root, 'build', 'description: Build the thing: quickly');
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'build', 'description = "Build the thing: quickly"');
-  writeTomlCommand(root, 'commands', 'build', 'description = "Build the thing: quickly"');
+  writeClaudeCommand(root, 'constraints', 'description: Build the thing: quickly');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'constraints', 'description = "Build the thing: quickly"');
+  writeTomlCommand(root, 'commands', 'constraints', 'description = "Build the thing: quickly"');
 
   const result = run(root);
   assert.equal(result.status, 1, result.stdout);
@@ -182,9 +215,9 @@ test('an unquoted colon in a command description is rejected', () => {
 
 test('quoting the same description makes it pass', () => {
   const root = makeSandbox();
-  writeClaudeCommand(root, 'build', 'description: "Build the thing: quickly"');
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'build', 'description = "Build the thing: quickly"');
-  writeTomlCommand(root, 'commands', 'build', 'description = "Build the thing: quickly"');
+  writeClaudeCommand(root, 'constraints', 'description: "Build the thing: quickly"');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'constraints', 'description = "Build the thing: quickly"');
+  writeTomlCommand(root, 'commands', 'constraints', 'description = "Build the thing: quickly"');
 
   const result = run(root);
   assert.equal(result.status, 0, result.stdout);
@@ -194,11 +227,11 @@ test('a tab-indented command frontmatter is rejected', () => {
   const root = makeSandbox();
   writeFile(
     root,
-    path.join('.claude', 'commands', 'build.md'),
+    path.join('.claude', 'commands', 'constraints.md'),
     '---\ndescription: Build the thing\nmeta:\n\tlevel: core\n---\n\n# Command\n',
   );
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'build', 'description = "Build the thing"');
-  writeTomlCommand(root, 'commands', 'build', 'description = "Build the thing"');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'constraints', 'description = "Build the thing"');
+  writeTomlCommand(root, 'commands', 'constraints', 'description = "Build the thing"');
 
   const result = run(root);
   assert.equal(result.status, 1, result.stdout);
@@ -209,7 +242,7 @@ test('the TOML directories are not put through the YAML rules', () => {
   const root = makeSandbox();
   // A TOML description legitimately carries a colon. Running the YAML rules over
   // these files would fail every command that has one.
-  writeMatchingCommands(root, 'build', 'Build the thing quickly');
+  writeMatchingCommands(root, 'constraints', 'Build the thing quickly');
   const result = run(root);
   assert.equal(result.status, 0, result.stdout);
   assert.doesNotMatch(result.stdout, /\.gemini.*unquoted value/);
@@ -218,9 +251,9 @@ test('the TOML directories are not put through the YAML rules', () => {
 
 test('nested metadata descriptions cannot hide command description drift', () => {
   const root = makeSandbox();
-  writeClaudeCommand(root, 'review', 'metadata:\n  description: Review a change\ndescription: Inspect a change');
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'review', 'description = "Review a change"');
-  writeTomlCommand(root, 'commands', 'review', 'description = "Review a change"');
+  writeClaudeCommand(root, 'webperf', 'metadata:\n  description: Review a change\ndescription: Inspect a change');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'webperf', 'description = "Review a change"');
+  writeTomlCommand(root, 'commands', 'webperf', 'description = "Review a change"');
   const result = run(root);
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /Inspect a change/);
@@ -228,18 +261,18 @@ test('nested metadata descriptions cannot hide command description drift', () =>
 
 test('matching top-level descriptions pass despite different nested metadata', () => {
   const root = makeSandbox();
-  writeClaudeCommand(root, 'review', 'metadata:\n  description: Internal metadata\ndescription: Review a change');
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'review', 'description = "Review a change"');
-  writeTomlCommand(root, 'commands', 'review', 'description = "Review a change"');
+  writeClaudeCommand(root, 'webperf', 'metadata:\n  description: Internal metadata\ndescription: Review a change');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'webperf', 'description = "Review a change"');
+  writeTomlCommand(root, 'commands', 'webperf', 'description = "Review a change"');
   const result = run(root);
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
 test('a nested description does not supply a missing command description', () => {
   const root = makeSandbox();
-  writeClaudeCommand(root, 'review', 'metadata:\n  description: Review a change');
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'review', 'description = "Review a change"');
-  writeTomlCommand(root, 'commands', 'review', 'description = "Review a change"');
+  writeClaudeCommand(root, 'webperf', 'metadata:\n  description: Review a change');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'webperf', 'description = "Review a change"');
+  writeTomlCommand(root, 'commands', 'webperf', 'description = "Review a change"');
   const result = run(root);
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /missing or malformed description/);
