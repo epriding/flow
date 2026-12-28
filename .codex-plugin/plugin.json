@@ -1,6 +1,6 @@
 {
   "name": "flow",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A small add-on for p-stack: one-page specs, project quality rules, launch checks, interface design, and setup wizards.",
   "author": {
     "name": "epriding"
