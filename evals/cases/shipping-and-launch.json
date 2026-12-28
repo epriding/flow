@@ -17,11 +17,12 @@
     ],
     "negative": [
       {
-        "prompt": "Refine my rough product idea into something concrete",
-        "owner": "idea-refine"
+        "prompt": "Grill me on what I actually want before we plan anything",
+        "owner": "interview-me"
       },
       {
-        "prompt": "Why is this function so slow on large inputs?"
+        "prompt": "Make the drag and swipe on this sheet feel like a spring",
+        "owner": "apple-design"
       }
     ]
   },

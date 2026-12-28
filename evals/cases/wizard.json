@@ -17,8 +17,8 @@
     ],
     "negative": [
       {
-        "prompt": "Fix the failing CI pipeline",
-        "owner": "ci-cd-and-automation"
+        "prompt": "Define our standards and set up constraints for this repo",
+        "owner": "constraint-driven-development"
       },
       {
         "prompt": "Audit the upload endpoint for vulnerabilities",

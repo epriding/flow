@@ -17,12 +17,12 @@
     ],
     "negative": [
       {
-        "prompt": "Teach me this subsystem so I really understand its behavior and rationale",
-        "owner": "teach"
+        "prompt": "Write a one-page spec for this project that I can approve before you build",
+        "owner": "humani-md"
       },
       {
-        "prompt": "Fix the failing CI pipeline",
-        "owner": "ci-cd-and-automation"
+        "prompt": "Map this repo so I can see what a change would hit",
+        "owner": "icm-architect"
       }
     ]
   },

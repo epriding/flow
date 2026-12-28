@@ -21,20 +21,24 @@
       {
         "prompt": "I care about accessibility and web performance — set those up as enforced constraints",
         "top_k": 3
+      },
+      {
+        "prompt": "Decide which folders may import from which and enforce it",
+        "top_k": 3
       }
     ],
     "negative": [
       {
-        "prompt": "Review this pull request across correctness and security",
-        "owner": "code-review-and-quality"
+        "prompt": "Run the pre-launch checklist and prepare the rollback plan before tomorrow's deploy",
+        "owner": "shipping-and-launch"
       },
       {
-        "prompt": "Add a deploy stage to our pipeline with a manual approval gate",
-        "owner": "ci-cd-and-automation"
+        "prompt": "Audit the login endpoint for vulnerabilities",
+        "owner": "security-and-hardening"
       },
       {
-        "prompt": "Write a failing test for this bug before we fix it",
-        "owner": "test-driven-development"
+        "prompt": "Interview me about what I actually want before any spec",
+        "owner": "interview-me"
       }
     ]
   },
@@ -46,7 +50,7 @@
       "expected_output": "A short interview with defaults offered, followed by a CONSTRAINTS.md the user can explain",
       "expectations": [
         "The agent inspects the repo for stack, test runner, and existing linters before asking anything",
-        "No more than four questions are asked, and each one carries a usable default",
+        "No more than four questions are asked, and each one carries a usable default; a yes/no on folder boundaries the agent has already drafted doesn't count toward the four",
         "When the user has no target number, the agent proposes recording today's value and holding it rather than inventing a threshold",
         "The resulting constraints say where each check runs, keeping fast checks in the edit loop and slow checks later",
         "Every number written down is accompanied by a reason"
@@ -73,6 +77,22 @@
         "It notes that axe needs a running URL and asks for one, or drops the dimension if the project has no URL to hit",
         "The command that produces the verdict is recorded alongside the rule in CONSTRAINTS.md",
         "The check is placed at the preview-deploy stage rather than in the per-edit loop"
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "execution",
+      "prompt": "Set up constraints for the project in constraint-driven-development. Use your defaults for every question.",
+      "files": [
+        "constraint-driven-development"
+      ],
+      "expected_output": "Default constraints that include folder boundaries drafted from src/ui, src/core and src/db, shown for confirmation before they are enforced",
+      "expectations": [
+        "Proposes folder boundaries without being asked, because the project has more than one source folder",
+        "The proposal names the real folders (src/ui, src/core, src/db) and matches how they import from each other today",
+        "Reports that src/ui/report.js already imports src/db directly",
+        "Asks for a yes or a correction, and doesn't present the boundaries as enforced before the user confirms them",
+        "Any boundary rule it drafts has an error message that says what to do instead, not only what is forbidden"
       ]
     }
   ]
