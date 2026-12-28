@@ -2,22 +2,21 @@
 /**
  * validate-artifact-paths.js
  *
- * Guards the spec -> plan -> build pipeline against silent artifact-path drift.
+ * Guards the spec against silent path drift.
  *
- * The `/spec` and `/plan` commands (producers) write their artifacts to a set
- * of paths that the `/build` command and the spec/plan skills (consumers) read
- * back. When a producer moves an artifact without updating the consumers — as
- * in PR #93, which pointed `/spec` and `/plan` at docs/features/[name]/ while
- * `/build` still required SPEC.md and tasks/plan.md — the pipeline breaks, and
+ * humani-md writes the one-page spec, spec-driven-development and the `/spec`
+ * command add to the same file, and the build reads it back. If one of them
+ * moves the spec without the others, the project ends up with two specs, and
  * nothing else in CI catches it (command parity only compares descriptions).
  *
- * This validator enforces one canonical set of spec/plan/todo artifact paths
- * across every file in the pipeline. Changing the convention means updating
+ * This validator enforces one canonical spec path across those files. Flow
+ * keeps no plan or to-do file of its own, so any plan.md or todo.md path in a
+ * guarded file is drift too. Changing the convention means updating
  * ARTIFACT_ALLOWLIST *and* every guarded file in the same change; CI fails
  * until they agree.
  *
  * Scope is deliberately narrow: only spec/plan/todo artifacts, only the files
- * that define the pipeline. It is not a general markdown path linter.
+ * that define the spec workflow. It is not a general markdown path linter.
  *
  * Exit codes: 0 = all clear, 1 = one or more drifted paths.
  */
@@ -29,17 +28,13 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 
-// The canonical spec/plan/todo artifact paths. These are the only artifact
-// file paths the pipeline files may reference. To change the convention, edit
-// this list and update every guarded file to match — CI enforces the pairing.
+// The only spec/plan/todo path the guarded files may name. To change the
+// convention, edit this list and update every guarded file to match.
 const ARTIFACT_ALLOWLIST = new Set([
-  'SPEC.md',        // spec, project root (produced by /spec, read by /build)
-  'docs/SPEC.md',   // spec, alternate location accepted by /build
-  'tasks/plan.md',  // plan (produced by /plan, read by /build)
-  'tasks/todo.md',  // task list (produced by /plan)
+  'SPEC.md', // the one-page spec, plus any exact rules below it
 ]);
 
-// The files that make up the spec -> plan -> build pipeline. Absent files are
+// The files that write or extend the spec. Absent files are
 // skipped, not failed: this validator checks path consistency, not presence.
 //
 // The command bodies exist once per host surface (validate-commands.js checks
@@ -47,25 +42,11 @@ const ARTIFACT_ALLOWLIST = new Set([
 // are allowed to differ), so a producer or consumer can drift on one surface
 // while the Claude Code copy stays correct. Every surface is guarded here.
 const GUARDED_FILES = [
-  // Claude Code commands
-  '.claude/commands/spec.md',
-  '.claude/commands/plan.md',
-  '.claude/commands/build.md',
-  // Gemini CLI commands
-  '.gemini/commands/spec.toml',
-  '.gemini/commands/planning.toml',
-  '.gemini/commands/build.toml',
-  // Root command set (Antigravity, Codex, and other TOML-based hosts)
-  'commands/spec.toml',
-  'commands/planning.toml',
-  'commands/build.toml',
-  // Skills the commands invoke
+  '.claude/commands/spec.md',  // Claude Code
+  '.gemini/commands/spec.toml', // Gemini CLI
+  'commands/spec.toml',         // Antigravity, Codex, and other TOML-based hosts
+  'skills/humani-md/SKILL.md',
   'skills/spec-driven-development/SKILL.md',
-  'skills/planning-and-task-breakdown/SKILL.md',
-  // Docs that tell users where the artifacts live
-  'docs/getting-started.md',
-  'docs/adoption-guide.md',
-  'docs/copilot-setup.md', // its prompt-file aliases name the artifacts directly
 ];
 
 // Matches a path-like token ending in a spec/plan/todo artifact filename,
@@ -120,7 +101,7 @@ function main() {
   console.log(`\n${checked} files checked — ${errors} error(s) — ${status}`);
 
   if (errors > 0) {
-    console.log('\nThe spec -> plan -> build pipeline expects one set of artifact paths.');
+    console.log('\nThe spec workflow expects one spec path.');
     console.log('Either use a path from ARTIFACT_ALLOWLIST, or change the convention');
     console.log('across every guarded file and update the allowlist in the same change.');
     process.exit(1);

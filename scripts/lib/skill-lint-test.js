@@ -75,23 +75,6 @@ test('a directory named after an Object.prototype key is not exempt from section
   assert.equal(errors.filter(e => /Missing required section/.test(e)).length, 5);
 });
 
-test('a genuinely allowlisted skill is still exempt', () => {
-  const content = [
-    '---',
-    'name: using-agent-skills',
-    'description: Routes to other skills. Use when choosing one.',
-    '---',
-    '',
-    'no sections here',
-    '',
-  ].join('\n');
-
-  const { errors, exempt } = lintSkillContent('using-agent-skills', content, KNOWN);
-
-  assert.equal(exempt, true);
-  assert.deepEqual(errors.filter(e => /Missing required section/.test(e)), []);
-});
-
 test('a skill claiming its own exemption without being allowlisted fails loud', () => {
   const content = withAllSections(
     ['---', 'name: alpha', 'description: Designs alphas. Use when building one.', 'exempt: sections', '---'].join('\n')
@@ -700,48 +683,48 @@ test('a skill with frontmatter comments and nested metadata passes validation', 
 // docs/agents.md: same frontmatter format as a skill, name equal to the file
 // stem, and the file ends with a Composition block. Nothing more is checked.
 
-function personaFile({ name = 'code-reviewer', description = 'Reviews changes. Use before merging.', body } = {}) {
+function personaFile({ name = 'security-auditor', description = 'Reviews changes. Use before merging.', body } = {}) {
   const fm = ['---', name === null ? null : `name: ${name}`, description === null ? null : `description: ${description}`, '---']
     .filter(l => l !== null).join('\n');
   return `${fm}\n\n${body ?? '# Persona\n\n## Rules\n\nBe precise.\n\n## Composition\n\n- **Invoke via:** `/ship`.\n'}`;
 }
 
 test('a conforming persona produces no errors', () => {
-  assert.deepEqual(lintPersonaContent('code-reviewer', personaFile()).errors, []);
+  assert.deepEqual(lintPersonaContent('security-auditor', personaFile()).errors, []);
 });
 
 test('persona: frontmatter name must match the file stem', () => {
-  const { errors } = lintPersonaContent('code-reviewer', personaFile({ name: 'reviewer' }));
+  const { errors } = lintPersonaContent('security-auditor', personaFile({ name: 'auditor' }));
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /name 'reviewer' does not match file name 'code-reviewer'/);
+  assert.match(errors[0], /name 'auditor' does not match file name 'security-auditor'/);
 });
 
 test('persona: description is required', () => {
-  const { errors } = lintPersonaContent('code-reviewer', personaFile({ description: null }));
+  const { errors } = lintPersonaContent('security-auditor', personaFile({ description: null }));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /missing required field: 'description'/);
 });
 
 test('persona: a missing frontmatter block is reported and nothing else is attempted', () => {
-  const { errors } = lintPersonaContent('code-reviewer', '# Persona\n\n## Composition\n');
+  const { errors } = lintPersonaContent('security-auditor', '# Persona\n\n## Composition\n');
   assert.equal(errors.length, 1);
   assert.match(errors[0], /Missing or malformed YAML frontmatter/);
 });
 
 test('persona: frontmatter a host would reject as YAML is reported', () => {
-  const { errors } = lintPersonaContent('code-reviewer', personaFile({ description: 'Reviews: everything. Use before merging.' }));
+  const { errors } = lintPersonaContent('security-auditor', personaFile({ description: 'Reviews: everything. Use before merging.' }));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /Frontmatter line/);
 });
 
 test('persona: the Composition section is required', () => {
-  const { errors } = lintPersonaContent('code-reviewer', personaFile({ body: '# Persona\n\n## Rules\n\nBe precise.\n' }));
+  const { errors } = lintPersonaContent('security-auditor', personaFile({ body: '# Persona\n\n## Rules\n\nBe precise.\n' }));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /Missing "## Composition" section/);
 });
 
 test('persona: Composition must be the last section', () => {
-  const { errors } = lintPersonaContent('code-reviewer', personaFile({
+  const { errors } = lintPersonaContent('security-auditor', personaFile({
     body: '# Persona\n\n## Composition\n\n- **Invoke via:** `/ship`.\n\n## Output Format\n\nA report.\n',
   }));
   assert.equal(errors.length, 1);
@@ -753,10 +736,10 @@ test('persona: a heading inside a fenced example after Composition is not a late
     '# Persona', '', '## Composition', '', '- **Invoke via:** `/ship`. Report in this shape:', '',
     '```markdown', '## Review: [title]', 'Findings…', '```', '',
   ].join('\n');
-  assert.deepEqual(lintPersonaContent('code-reviewer', personaFile({ body })).errors, []);
+  assert.deepEqual(lintPersonaContent('security-auditor', personaFile({ body })).errors, []);
 });
 
 test('persona: the Composition heading match is case-insensitive and tolerates trailing spaces', () => {
   const body = '# Persona\n\n## composition   \n\n- **Invoke via:** `/ship`.\n';
-  assert.deepEqual(lintPersonaContent('code-reviewer', personaFile({ body })).errors, []);
+  assert.deepEqual(lintPersonaContent('security-auditor', personaFile({ body })).errors, []);
 });

@@ -40,13 +40,13 @@ afterEach(() => {
   }
 });
 
-test('passes when producers and consumers use the canonical artifact paths', () => {
+test('passes when every guarded file uses the canonical spec path', () => {
   const root = makeSandbox();
-  writeFile(root, '.claude/commands/spec.md', 'Save the spec as `SPEC.md` in the project root.\n');
-  writeFile(root, '.claude/commands/plan.md', 'Save the plan to `tasks/plan.md` and task list to `tasks/todo.md`.\n');
-  writeFile(root, '.claude/commands/build.md', 'Look for a spec at `SPEC.md`, `docs/SPEC.md`, or under `spec/`. Require `tasks/plan.md`.\n');
-  writeFile(root, 'skills/spec-driven-development/SKILL.md', 'Save the plan to `tasks/plan.md` and the task list to `tasks/todo.md`.\n');
-  writeFile(root, 'skills/planning-and-task-breakdown/SKILL.md', 'Save to `tasks/plan.md` and `tasks/todo.md`.\n');
+  writeFile(root, '.claude/commands/spec.md', 'Add the rules to `SPEC.md`.\n');
+  writeFile(root, '.gemini/commands/spec.toml', 'prompt = "Add the rules to `SPEC.md`."\n');
+  writeFile(root, 'commands/spec.toml', 'prompt = "Add the rules to `SPEC.md`."\n');
+  writeFile(root, 'skills/humani-md/SKILL.md', 'Save it as `SPEC.md`.\n');
+  writeFile(root, 'skills/spec-driven-development/SKILL.md', 'Extend `SPEC.md`.\n');
 
   const result = run(root);
 
@@ -54,62 +54,56 @@ test('passes when producers and consumers use the canonical artifact paths', () 
   assert.match(result.stdout, /5 files checked — 0 error\(s\) — PASSED/);
 });
 
-test('fails when a producer drifts to an unapproved artifact path (the #93 regression)', () => {
+test('fails when one file drifts to an unapproved spec path (the #93 regression)', () => {
   const root = makeSandbox();
-  // Only the producers are changed to the per-feature layout; consumers stay on the old paths.
-  writeFile(root, '.claude/commands/spec.md', 'Save the spec to `docs/features/[feature-name]/spec.md`.\n');
-  writeFile(root, '.claude/commands/plan.md', 'Save the plan to `docs/features/[feature-name]/plan.md`.\n');
-  writeFile(root, '.claude/commands/build.md', 'Require a spec at `SPEC.md` and a plan at `tasks/plan.md`.\n');
+  writeFile(root, 'skills/humani-md/SKILL.md', 'Save it as `SPEC.md`.\n');
+  writeFile(root, 'skills/spec-driven-development/SKILL.md', 'Save the spec to `docs/features/[feature-name]/spec.md`.\n');
 
   const result = run(root);
 
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /docs\/features\/\[feature-name\]\/spec\.md/);
-  assert.match(result.stdout, /docs\/features\/\[feature-name\]\/plan\.md/);
-  assert.match(result.stdout, /error\(s\) — FAILED/);
+  assert.match(result.stdout, /1 error\(s\) — FAILED/);
 });
 
-test('reports the offending file and line number', () => {
+test('fails when a guarded file brings back a plan or to-do file', () => {
   const root = makeSandbox();
-  writeFile(root, '.claude/commands/plan.md', 'Intro line.\nSave the plan to `plan.md` in the root.\n');
+  writeFile(root, 'skills/spec-driven-development/SKILL.md', 'Save the plan to `tasks/plan.md` and `tasks/todo.md`.\n');
 
   const result = run(root);
 
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /\.claude\/commands\/plan\.md/);
-  assert.match(result.stdout, /L2:/);
+  assert.match(result.stdout, /tasks\/plan\.md/);
+  assert.match(result.stdout, /tasks\/todo\.md/);
 });
 
-test('accepts the docs/SPEC.md alternate spec location', () => {
+test('fails when the old companion path comes back', () => {
   const root = makeSandbox();
-  writeFile(root, '.claude/commands/build.md', 'Look for the spec at `docs/SPEC.md`.\n');
+  writeFile(root, 'skills/humani-md/SKILL.md', 'Expand it into `docs/SPEC.md`.\n');
 
   const result = run(root);
 
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /1 files checked — 0 error\(s\) — PASSED/);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /docs\/SPEC\.md/);
 });
 
-test('ignores non-artifact markdown references (no false positives)', () => {
+test('reports the offending file and line number', () => {
+  const root = makeSandbox();
+  writeFile(root, '.claude/commands/spec.md', 'Intro line.\nSave the spec to `spec.md` in the root.\n');
+
+  const result = run(root);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /\.claude\/commands\/spec\.md/);
+  assert.match(result.stdout, /L2:/);
+});
+
+test('ignores other markdown references and lookalike filenames', () => {
   const root = makeSandbox();
   writeFile(
     root,
     'skills/spec-driven-development/SKILL.md',
-    'See `SKILL.md` and `references/testing-patterns.md`. Save the plan to `tasks/plan.md`.\n',
-  );
-
-  const result = run(root);
-
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /1 files checked — 0 error\(s\) — PASSED/);
-});
-
-test('does not mistake the tail of an unrelated filename for an artifact path', () => {
-  const root = makeSandbox();
-  writeFile(
-    root,
-    'skills/planning-and-task-breakdown/SKILL.md',
-    'Attach `test-plan.md` and `release_todo.md`. Save the plan to `tasks/plan.md`.\n',
+    'See `SKILL.md` and `references/security-checklist.md`. Name modules `SPEC-billing.md`. Attach `test-plan.md` and `release_todo.md`.\n',
   );
 
   const result = run(root);
@@ -121,7 +115,6 @@ test('does not mistake the tail of an unrelated filename for an artifact path', 
 test('skips guarded files that do not exist', () => {
   const root = makeSandbox();
   writeFile(root, '.claude/commands/spec.md', 'Save the spec as `SPEC.md`.\n');
-  // No other guarded files present.
 
   const result = run(root);
 
@@ -129,65 +122,18 @@ test('skips guarded files that do not exist', () => {
   assert.match(result.stdout, /1 files checked — 0 error\(s\) — PASSED/);
 });
 
-// ─── Every command surface is guarded, not only the Claude Code copy ────────
-//
-// The Gemini and root TOML command sets carry their own prompt bodies, which
-// validate-commands.js deliberately does not compare. A producer can therefore
-// drift on one surface while `.claude/commands/` stays correct, and before
-// these files were guarded that drift merged silently.
+// validate-commands.js deliberately does not compare prompt bodies, so each
+// host's copy of the command has to be guarded on its own.
+for (const file of ['.gemini/commands/spec.toml', 'commands/spec.toml']) {
+  test(`fails when ${file} drifts while the Claude Code copy stays canonical`, () => {
+    const root = makeSandbox();
+    writeFile(root, '.claude/commands/spec.md', 'Save the spec as `SPEC.md` in the project root.\n');
+    writeFile(root, file, 'description = "Spec"\n\nprompt = \"\"\"\nSave the spec to `specs/[name]/spec.md`.\n\"\"\"\n');
 
-test('fails when a Gemini command drifts while the Claude Code copy stays canonical', () => {
-  const root = makeSandbox();
-  writeFile(root, '.claude/commands/spec.md', 'Save the spec as `SPEC.md` in the project root.\n');
-  writeFile(
-    root,
-    '.gemini/commands/spec.toml',
-    'description = "Start spec-driven development"\n\nprompt = """\nSave the spec to `docs/features/[feature-name]/spec.md`.\n"""\n',
-  );
+    const result = run(root);
 
-  const result = run(root);
-
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /\.gemini\/commands\/spec\.toml/);
-  assert.match(result.stdout, /L4: docs\/features\/\[feature-name\]\/spec\.md/);
-  assert.match(result.stdout, /1 error\(s\) — FAILED/);
-});
-
-test('fails when a root TOML consumer drifts away from the producers', () => {
-  const root = makeSandbox();
-  writeFile(root, 'commands/planning.toml', 'prompt = """\nSave the plan to `tasks/plan.md` and the task list to `tasks/todo.md`.\n"""\n');
-  writeFile(root, 'commands/build.toml', 'prompt = """\nRead the plan from `planning/plan.md` before starting.\n"""\n');
-
-  const result = run(root);
-
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /commands\/build\.toml/);
-  assert.match(result.stdout, /planning\/plan\.md/);
-});
-
-test('passes when all three command surfaces agree on the canonical paths', () => {
-  const root = makeSandbox();
-  for (const dir of ['.claude/commands', '.gemini/commands', 'commands']) {
-    const ext = dir === '.claude/commands' ? 'md' : 'toml';
-    const planStem = dir === '.claude/commands' ? 'plan' : 'planning';
-    writeFile(root, `${dir}/spec.${ext}`, 'Save the spec as `SPEC.md`.\n');
-    writeFile(root, `${dir}/${planStem}.${ext}`, 'Save to `tasks/plan.md` and `tasks/todo.md`.\n');
-    writeFile(root, `${dir}/build.${ext}`, 'Require `SPEC.md` or `docs/SPEC.md`, and `tasks/plan.md`.\n');
-  }
-
-  const result = run(root);
-
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /9 files checked — 0 error\(s\) — PASSED/);
-});
-
-test('guards the Copilot setup doc, whose prompt-file aliases name the artifacts', () => {
-  const root = makeSandbox();
-  writeFile(root, 'docs/copilot-setup.md', 'Read `tasks/plan.md`, then write the spec to `specs/[name]/spec.md`.\n');
-
-  const result = run(root);
-
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /docs\/copilot-setup\.md/);
-  assert.match(result.stdout, /specs\/\[name\]\/spec\.md/);
-});
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /L4: specs\/\[name\]\/spec\.md/);
+    assert.match(result.stdout, /1 error\(s\) — FAILED/);
+  });
+}

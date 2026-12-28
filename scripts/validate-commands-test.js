@@ -63,18 +63,51 @@ afterEach(() => {
   }
 });
 
-test('passes matching command twins and maps plan to planning', () => {
+test('passes matching command twins', () => {
   const root = makeSandbox();
-  const description = 'Break work into ordered tasks';
-  writeClaudeCommand(root, 'plan', `description: ${description}`);
-  writeTomlCommand(root, path.join('.gemini', 'commands'), 'planning', `description = '${description}'`);
-  writeTomlCommand(root, 'commands', 'planning', `description = '${description}'`);
+  writeMatchingCommands(root, 'ship', 'Check a launch');
 
   const result = run(root);
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /✓  plan \(planning in toml dirs\)/);
   assert.match(result.stdout, /1 commands checked — 0 error\(s\) — PASSED/);
+});
+
+function writeCommandWithBody(root, body) {
+  writeMatchingCommands(root, 'ship', 'Check a launch');
+  writeFile(root, path.join('.claude', 'commands', 'ship.md'), `---\ndescription: Check a launch\n---\n\n${body}\n`);
+}
+
+test('accepts references to this plugin\'s skills and agents, and to p-stack', () => {
+  const root = makeSandbox();
+  writeFile(root, 'skills/shipping-and-launch/SKILL.md', '# Ship\n');
+  writeFile(root, 'agents/security-auditor.md', '# Auditor\n');
+  writeCommandWithBody(root, 'Invoke flow:shipping-and-launch, then `flow:security-auditor` and `pstack:unslop`. Run check:fast and cite file:line.');
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+test('fails when a command calls a skill this plugin does not have', () => {
+  const root = makeSandbox();
+  writeCommandWithBody(root, 'Invoke the flow:gone skill.');
+
+  const result = run(root);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /flow:gone — no such skill or agent in this plugin/);
+});
+
+test('fails when a command uses another plugin\'s namespace', () => {
+  const root = makeSandbox();
+  writeFile(root, 'skills/shipping-and-launch/SKILL.md', '# Ship\n');
+  writeCommandWithBody(root, 'Invoke the agent-skills:shipping-and-launch skill.');
+
+  const result = run(root);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /agent-skills:shipping-and-launch — wrong namespace; use flow:shipping-and-launch/);
 });
 
 test('fails when a Claude command is missing a TOML twin', () => {
