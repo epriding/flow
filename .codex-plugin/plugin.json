@@ -1,7 +1,7 @@
 {
   "name": "flow",
-  "version": "0.4.0",
-  "description": "Agent Skills engineering workflows with Wizard, Unslop, decision trails, and code explanations.",
+  "version": "0.5.0",
+  "description": "A small add-on for p-stack: one-page specs, project quality rules, launch checks, interface design, and setup wizards.",
   "author": {
     "name": "epriding"
   },
@@ -11,8 +11,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Flow",
-    "shortDescription": "Engineering workflows, setup wizards, and clear explanations.",
-    "longDescription": "Flow combines all 25 Addy Osmani Agent Skills workflows with Wizard from Matt Pocock, five skills from pstack-claude, ICM Architect, and Apple Design from Emil Kowalski.",
+    "shortDescription": "One-page specs, quality rules, and launch checks beside p-stack.",
+    "longDescription": "Flow holds 11 skills that p-stack doesn't cover: one-page specs, interviews, project quality rules, security, interface design, launches, setup wizards, simple explanations, and ICM workspaces. Install p-stack separately.",
     "developerName": "epriding",
     "category": "Productivity",
     "capabilities": [
@@ -21,8 +21,8 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Help me choose the right engineering workflow for this task",
-      "Plan and implement this change using the relevant Agent Skills"
+      "Write a one-page spec I can approve before you build this",
+      "Set up quality rules for this project"
     ]
   }
 }

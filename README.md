@@ -2,45 +2,54 @@
 
 # Flow
 
-Flow combines all 25 engineering workflows from Addy Osmani's **agent-skills** with six selected skills from Matt Pocock and **pstack-claude**. Agent Skills remains the primary workflow for defining, planning, building, verifying, reviewing, and shipping work.
+Flow is a small add-on for [p-stack](https://github.com/michael-denyer/pstack-claude). P-stack plans, builds, reviews and ships the work. Flow adds 11 skills p-stack doesn't have, and a short playbook that tells p-stack when to use them. P-stack is installed separately and isn't changed.
 
-## Added skills
+## Set up a machine
 
-Flow also includes [humani-md](skills/humani-md/SKILL.md), an original skill that creates short, plain-language companions before technical specs and plans. Each companion gets an Unslop pass and human approval before technical expansion. Small fixes need no extra documents.
+You need [Claude Code](https://code.claude.com/docs), git and Node.js, on macOS or Linux. Clone Flow somewhere you'll keep it, because Claude Code loads it from that folder:
 
-| Skill | Source | Purpose |
-| --- | --- | --- |
-| [wizard](skills/wizard/SKILL.md) | Matt Pocock | Generate an interactive Bash wizard for manual human steps. Includes the original template. |
-| [unslop](skills/unslop/SKILL.md) | pstack-claude | Remove AI writing patterns while preserving meaning and tone. |
-| [show-me-your-work](skills/show-me-your-work/SKILL.md) | pstack-claude | Keep an append-only decision trail with evidence and outcomes. |
-| [how](skills/how/SKILL.md) | pstack-claude | Explain code behavior, architecture, and ownership. |
-| [why](skills/why/SKILL.md) | pstack-claude | Investigate design rationale with citations and explicit confidence. |
-| [teach](skills/teach/SKILL.md) | pstack-claude | Combine how and why into a plain explanation at the reader's pace. |
-| [md-slayer](skills/md-slayer/SKILL.md) | Flow | Prevent Markdown bloat, retire completed task docs, and review older files before deletion. |
-| [short-and-simple](skills/short-and-simple/SKILL.md) | Flow | Explain a topic, or the last answer, in a short summary, plain bullets and a tiny example. |
-| [icm-architect](skills/icm-architect/SKILL.md) | RinDig/icm-architect | Design a process or restructure a folder, repo, or vault into an ICM workspace where folder structure is the agent architecture. |
-| [apple-design](skills/apple-design/SKILL.md) | emilkowalski/skills | Build fluid, Apple-style web interfaces: interruptible springs, gesture velocity, materials, typography, and reduced motion. |
-
-The [skill router](skills/using-agent-skills/SKILL.md) includes these additions. All skills are packaged together under the `flow` plugin name. Supporting references, scripts, personas, and commands are bundled locally; the original plugins do not need to be installed separately.
-
-MD-Slayer applies alongside the engineering workflows. It allows justified permanent docs, asks before creating temporary specs or plans, and removes current-task temporary docs after verified completion and before the final commit, PR handoff, or final response. Older deletion candidates are listed with assessments and reasons for the user to select.
-
-## Install
-
-In Claude Code, add this repository as a marketplace and install Flow:
-
-```text
-/plugin marketplace add epriding/flow
-/plugin install flow@flow
+```bash
+git clone https://github.com/epriding/flow.git ~/flow
+~/flow/scripts/setup.sh
 ```
 
-For a local checkout, use `/plugin marketplace add /absolute/path/to/flow`, then `/plugin install flow@flow`. Invoke skills with names such as `/flow:wizard`, `/flow:how`, or `/flow:teach`. Skills also retain their descriptions for automatic discovery.
+The script installs the latest p-stack, installs this copy of Flow, and puts the playbook at `~/.agents/playbooks/flow.md`. Then it checks that the playbook still fits p-stack. Restart Claude Code afterwards.
 
-The repository includes `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json` for compatible hosts. The pstack additions use [Flow runtime guidance](references/skill-runtime.md) for host tools, models, and delegation. No pstack session hooks are enabled.
+If the machine already has Flow, the script points it at this folder. To update later, run `git pull` in the folder and run the script again. Running it twice is safe. If you've edited the playbook, the script keeps your version and tells you.
+
+The script covers Claude Code only. For Codex, this repository includes `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`.
+
+## How work runs
+
+The [playbook](playbooks/flow.md) adds three rules to p-stack:
+
+1. **Approve before building.** For a new project, a big feature or a multi-phase plan, the agent asks questions if the request is unclear, writes a one-page spec in plain English, and stops until you approve it. It then builds from that page. Small fixes and work you've already approved skip this.
+2. **Quality rules first.** If a project has no quality rules, the agent sets them up with you before it builds.
+3. **Clean up after.** Once the work has shipped and been checked, the agent moves lasting decisions somewhere permanent and deletes the temporary spec, plans and to-do lists.
+
+## Skills
+
+Run a skill by name, for example `/flow:interview-me`, or let the agent pick it.
+
+| Skill | What it does |
+| --- | --- |
+| [interview-me](skills/interview-me/SKILL.md) | Asks one question at a time until it knows what you actually want. |
+| [humani-md](skills/humani-md/SKILL.md) | Writes the one-page spec you approve and the agent builds from. |
+| [spec-driven-development](skills/spec-driven-development/SKILL.md) | Adds exact rules below that page, for projects where one page isn't enough. |
+| [constraint-driven-development](skills/constraint-driven-development/SKILL.md) | Sets a project's quality rules, including which folders may use which, and catches agents lowering them. |
+| [security-and-hardening](skills/security-and-hardening/SKILL.md) | Finds and closes security holes. |
+| [frontend-ui-engineering](skills/frontend-ui-engineering/SKILL.md) | Builds accessible, responsive interfaces. |
+| [apple-design](skills/apple-design/SKILL.md) | Adds fluid, Apple-style motion and materials to web interfaces. |
+| [shipping-and-launch](skills/shipping-and-launch/SKILL.md) | Prepares a launch: checks, staged rollout, monitoring and rollback. |
+| [wizard](skills/wizard/SKILL.md) | Generates a script that walks you through steps only you can do. |
+| [short-and-simple](skills/short-and-simple/SKILL.md) | Explains something briefly and in plain words. |
+| [icm-architect](skills/icm-architect/SKILL.md) | Designs a folder structure that agents can work from. |
+
+There are also four commands, `/flow:spec`, `/flow:constraints`, `/flow:ship` and `/flow:webperf`, and two [agents](docs/agents.md), `security-auditor` and `web-performance-auditor`.
 
 ## Validate
 
-Run the bundled content, packaging, and regression checks with Node.js and Bash:
+Run the checks with Node.js and Bash:
 
 ```bash
 node scripts/validate-skills.js
@@ -48,9 +57,10 @@ node scripts/validate-versions.js
 node scripts/validate-reference-links.js
 node scripts/validate-commands.js
 node scripts/validate-artifact-paths.js
+node scripts/run-evals.js --min-rank1 95
 node --test scripts/*-test.js scripts/lib/*-test.js
 bash -n skills/wizard/template.sh
-bash -n skills/show-me-your-work/scripts/log.sh
+bash -n scripts/setup.sh
 ```
 
-The original Agent Skills documentation lives in [docs/](docs/). Its upstream installation examples refer to the original plugin; use the installation instructions above for this combined bundle. [UPSTREAM.md](UPSTREAM.md) records source revisions and integration changes. Original MIT notices are retained in [licenses/](licenses/).
+[UPSTREAM.md](UPSTREAM.md) records where the skills came from, and [licenses/](licenses/) keeps their notices. To change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md).

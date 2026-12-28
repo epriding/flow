@@ -13,7 +13,7 @@ const VALIDATOR = path.join(__dirname, 'validate-reference-links.js');
 const sandboxes = [];
 
 function makeSandbox() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-validate-reference-links-test-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-validate-reference-links-test-'));
   const scriptsDir = path.join(root, 'scripts');
   fs.mkdirSync(scriptsDir, { recursive: true });
   fs.copyFileSync(VALIDATOR, path.join(scriptsDir, 'validate-reference-links.js'));
