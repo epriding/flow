@@ -14,7 +14,7 @@ Make an idea easy to understand on the first read. The reader gets the core poin
 - The user runs `/short-and-simple`, with or without a topic.
 - The user says an answer was too long, too technical or hard to follow.
 
-Not for deep walkthroughs of a codebase. Use `teach` when the person wants to really understand a subsystem, `how` for detailed code behavior and `why` for design rationale.
+Not for deep walkthroughs of a codebase. Use `pstack:teach` when the person wants to really understand a subsystem, `pstack:how` for detailed code behavior and `pstack:why` for design rationale.
 
 ## Process
 

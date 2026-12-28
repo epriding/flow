@@ -1,39 +1,42 @@
 ---
 name: spec-driven-development
-description: Creates specs before coding. Use when starting a new project, feature, or significant change and no specification exists yet. Use when drafting a PRD or requirements document with objectives and scope, or when requirements are unclear, ambiguous, or only exist as a vague idea. Use when a single requirement spans several independently testable capabilities and needs decomposing into a capability map of modules before specifying.
+description: Adds a detailed technical specification to an approved one-page spec, for projects with many exact rules. Use when one page cannot hold the rules that must be exactly right, such as billing, permissions, a public API or a regulated process. Use when drafting a PRD or requirements document with objectives and boundaries. Use when a single requirement spans several independently testable capabilities and needs decomposing into a capability map of modules before specifying.
 ---
 
 # Spec-Driven Development
 
 ## Overview
 
-Write a structured specification before writing any code. The spec is the shared source of truth between you and the human engineer — it defines what we're building, why, and how we'll know it's done. Code without a spec is guessing.
+Write down the exact rules before writing any code. This is the exception, not the default: [humani-md](../humani-md/SKILL.md) covers ordinary work with one approved page. Use this skill when guessing a rule would be expensive and one page can't hold them all.
 
 ## When to Use
 
-- Starting a new project or feature
-- Requirements are ambiguous or incomplete
-- The change touches multiple files or modules
-- You're about to make an architectural decision
-- The task would take more than 30 minutes to implement
+- The project has many exact rules: prices, permissions, state changes, data formats, legal or contract terms
+- Several people or systems must agree on the same details, as with a public API
+- One request bundles several independently testable capabilities
+- The human asks for a detailed spec or a PRD
 
-**When NOT to use:** Single-line fixes, typo corrections, or changes where requirements are unambiguous and self-contained.
+**When NOT to use:** Small fixes, and any work the one-page spec already describes well enough to build. More detail than the project needs is a cost: someone has to read it and keep it true.
 
 ## The Gated Workflow
 
-Spec-driven development has four phases, preceded by a scope check (Phase 0) that activates only when one request bundles several independently testable capabilities. Do not advance to the next phase until the current one is validated.
-
 ```
-SPECIFY ──→ PLAN ──→ TASKS ──→ IMPLEMENT
-   │          │        │          │
-   ▼          ▼        ▼          ▼
- Human      Human    Human      Human
- reviews    reviews  reviews    reviews
+ONE PAGE ──→ SCOPE CHECK ──→ EXACT RULES ──→ BUILD
+    │             │               │
+    ▼             ▼               ▼
+  Human         Human           Human
+ approves     approves map     approves
 ```
 
-### Phase 0: Scope Check
+Do not advance until the current step is approved. Skip a gate the human has already passed.
 
-Most requests describe one capability. If this one does, skip this phase and go straight to Specify — Phase 0 exists for the exception, not the rule, and it puts no hierarchy on single-capability features.
+### Start from the approved page
+
+If this work has no approved one-page spec, write it with [humani-md](../humani-md/SKILL.md) and wait for approval. The exact rules go in the **same file, below that page**. Don't start a second document: the page stays readable on its own, and there is only one place to update.
+
+### Scope check
+
+Most requests describe one capability. If this one does, go straight to the exact rules.
 
 **Detection.** Decompose before specifying when a single requirement bundles several independently testable capabilities:
 
@@ -56,21 +59,19 @@ Most requests describe one capability. If this one does, skip this phase and go 
 Build order: identity → billing, notifications → reporting
 ```
 
-- **Stable module ids.** Kebab-case, chosen once, never renamed mid-initiative. Specs, plans, and downstream commands select work by these ids instead of guessing which spec is active.
+- **Stable module ids.** Kebab-case, chosen once, never renamed mid-initiative. Specs and plans select work by these ids instead of guessing which spec is active.
 - **Dependency direction, no cycles.** Arrows point one way. If two modules each need the other, they are one module.
-- **Interfaces live at the boundary.** The map records that `billing` depends on `identity`; the contract between them belongs in the provider module's spec (see `api-and-interface-design` for designing it).
+- **Interfaces live at the boundary.** The map records that `billing` depends on `identity`; the contract between them belongs in the provider module's spec (`pstack:architect` can design it).
 
-**The map is gated like every phase.** The human reviews module boundaries, dependency direction, and build order before any module spec is written. Getting the map wrong is expensive; reviewing ten lines is not.
+**The map is gated like every step.** The human reviews module boundaries, dependency direction, and build order before any module spec is written. Getting the map wrong is expensive; reviewing ten lines is not.
 
-**Then recurse per module.** Run Specify → Plan → Tasks → Implement for each module in dependency order. Each module gets its own spec, scoped to that module's objective, boundaries, and success criteria. Save the approved map at the project root and each module's spec alongside it, named by module id (`SPEC-identity.md`, `SPEC-billing.md`) — the map, not filename guessing, is the index of what exists.
+**Then work module by module.** Write the exact rules and build for each module in dependency order. Put the map in the one-page spec, so one approval can cover both. Each module gets its own spec beside it, scoped to that module's objective, boundaries, and success criteria, and named by module id (`SPEC-identity.md`, `SPEC-billing.md`) — the map, not filename guessing, is the index of what exists.
 
-### Phase 1: Specify
+### Write the exact rules
 
-Before writing the technical spec, use [humani-md](../humani-md/SKILL.md) to present its plain-language companion and wait for approval. Then continue this phase. Readable approval does not replace the technical spec review below.
+Ask the human clarifying questions until requirements are concrete.
 
-Start with a high-level vision. Ask the human clarifying questions until requirements are concrete.
-
-**Surface assumptions immediately.** Before writing any spec content, list what you're assuming:
+**Surface assumptions immediately.** Before writing any rules, list what you're assuming:
 
 ```
 ASSUMPTIONS I'M MAKING:
@@ -83,7 +84,7 @@ ASSUMPTIONS I'M MAKING:
 
 Don't silently fill in ambiguous requirements. The spec's entire purpose is to surface misunderstandings *before* code gets written — assumptions are the most dangerous form of misunderstanding.
 
-**Write a spec document covering these six core areas:**
+**Cover these six core areas.** The approved page already states the objective, so refine it there and add the rest below it:
 
 1. **Objective** — What are we building and why? Who is the user? What does success look like?
 
@@ -117,10 +118,16 @@ Don't silently fill in ambiguous requirements. The spec's entire purpose is to s
 **Spec template:**
 
 ```markdown
-# Spec: [Project/Feature Name]
+# [Project/Feature Name]
 
-## Objective
-[What we're building and why. User stories or acceptance criteria.]
+[The approved one-page spec, unchanged unless the human approves a change]
+
+---
+
+# Exact rules
+
+## Behavior
+[Every rule that must be exactly right, with one example each]
 
 ## Tech Stack
 [Framework, language, key dependencies with versions]
@@ -173,89 +180,55 @@ This lets you loop, retry, and problem-solve toward a clear goal rather than gue
 
 1. Summarize it and list any Open Questions.
 2. Ask the human to approve it or request changes.
-3. **STOP YOUR TURN IMMEDIATELY.** Do NOT start Phase 2, invoke `planning-and-task-breakdown`, or write code in this turn. Planning starts only after the human approves the spec in a later turn.
+3. **STOP YOUR TURN IMMEDIATELY.** Do not plan or write code in this turn. Building starts only after the human approves the spec in a later turn.
 
-### Phase 2: Plan
+### Build
 
-With the validated spec, use [humani-md](../humani-md/SKILL.md) to present a readable plan and wait for approval before generating the technical implementation plan:
-
-1. Identify the major components and their dependencies
-2. Determine the implementation order (what must be built first)
-3. Note risks and mitigation strategies
-4. Identify what can be built in parallel vs. what must be sequential
-5. Define verification checkpoints between phases
-
-> Follow `planning-and-task-breakdown` for the dependency-graph mapping and vertical-slicing mechanics behind these steps; it is the canonical source. The bullets above are a lightweight summary; if they ever diverge, `planning-and-task-breakdown` takes precedence.
->
-> **Output convention:** Save the plan to `tasks/plan.md` and record the task list in the task list target defined by `planning-and-task-breakdown` (default `tasks/todo.md`; projects may designate an external tracker instead). Create `tasks/` if it does not exist. Downstream commands (`/build`, etc.) expect these defaults.
-
-The plan should be reviewable: the human should be able to read it and say "yes, that's the right approach" or "no, change X."
-
-### Phase 3: Tasks
-
-Break the plan into discrete, implementable tasks:
-
-- Each task should be completable in a single focused session
-- Each task has explicit acceptance criteria
-- Each task includes a verification step (test, build, manual check)
-- Tasks are ordered by dependency, not by perceived importance
-- No task should require changing more than ~5 files
-
-> Follow `planning-and-task-breakdown` for the full task-sizing and dependency-ordering mechanics; it is the canonical source. The template below is a lightweight inline form; if they ever diverge, `planning-and-task-breakdown` takes precedence.
-
-**Task template:**
-```markdown
-- [ ] Task: [Description]
-  - Acceptance: [What must be true when done]
-  - Verify: [How to confirm — test command, build, manual check]
-  - Files: [Which files will be touched]
-```
-
-### Phase 4: Implement
-
-Execute tasks one at a time following `skills/incremental-implementation/SKILL.md` (`incremental-implementation`) and `skills/test-driven-development/SKILL.md` (`test-driven-development`). Use `skills/context-engineering/SKILL.md` (`context-engineering`) to load the right spec sections and source files at each step rather than flooding the agent with the entire spec.
+Build from the approved file with `pstack:poteto-mode`. Its Feature playbook covers one change, and its Multi-phase plan playbook orders work that needs several. Point each worker at the section it needs rather than the whole spec, and don't ask for the same approval again.
 
 ## Keeping the Spec Alive
 
-The spec is a living document, not a one-time artifact:
+While the work is open, the spec is a living document:
 
 - **Update when decisions change** — If you discover the data model needs to change, update the spec first, then implement.
-- **Update when scope changes** — Features added or cut should be reflected in the spec.
-- **Commit the spec** — The spec belongs in version control alongside the code.
+- **Update when scope changes** — Added or cut features belong in the spec, and need approval again.
+- **Commit the spec** — It belongs in version control beside the code while people build and review from it.
 - **Reference the spec in PRs** — Link back to the spec section that each PR implements.
+
+Once the work has shipped and been checked, [humani-md](../humani-md/SKILL.md) says how to retire it. Rules the code and tests can't explain move to permanent docs first.
 
 ## Common Rationalizations
 
 | Rationalization | Reality |
 |---|---|
-| "This is simple, I don't need a spec" | Simple tasks don't need *long* specs, but they still need acceptance criteria. A two-line spec is fine. |
-| "I'll write the spec after I code it" | That's documentation, not specification. The spec's value is in forcing clarity *before* code. |
-| "The spec will slow us down" | A 15-minute spec prevents hours of rework. Waterfall in 15 minutes beats debugging in 15 hours. |
+| "This is simple, I don't need a spec" | You probably don't need this one. Use the one-page spec from `humani-md`. |
+| "I'll write the rules after I code it" | That's documentation, not specification. The value is in settling the rules *before* code. |
+| "I'll put the details in a separate document" | Two documents drift apart. Add the rules below the approved page. |
 | "Requirements will change anyway" | That's why the spec is a living document. An outdated spec is still better than no spec. |
 | "The user knows what they want" | Even clear requests have implicit assumptions. The spec surfaces those assumptions. |
 | "It's one big feature; splitting it is overhead" | If acceptance criteria cluster into independently testable groups, a monolithic spec forces every downstream task to reason over the whole contract. A ten-line capability map is the cheap alternative. |
-| "I'll decompose during planning" | Planning slices tasks within a spec. By then the oversized artifact already exists — module boundaries and dependency direction must be decided before the spec is written, not after. |
+| "I'll decompose during planning" | Planning slices work within a spec. By then the oversized artifact already exists — module boundaries and dependency direction must be decided before the spec is written, not after. |
 
 ## Red Flags
 
+- Reaching for this skill when the one-page spec would do
+- A second document that repeats or contradicts the approved page
 - Starting to write code without any written requirements
-- Asking "should I just start building?" before clarifying what "done" means
-- Implementing features not mentioned in any spec or task list
-- Making architectural decisions without documenting them
-- Skipping the spec because "it's obvious what to build"
+- Implementing features not mentioned in the spec
 - Writing the spec and starting the plan or code in the same turn
 - One spec whose requirements span several independently testable capabilities
 - Module boundaries or build order decided implicitly during implementation because no capability map was approved up front
 
 ## Verification
 
-Before proceeding to implementation, confirm:
+Before building, confirm:
 
+- [ ] The project has enough exact rules to need this
+- [ ] The approved one-page spec still sits at the top of the same file
 - [ ] The spec covers all six core areas
 - [ ] The human has reviewed and approved the spec
 - [ ] The turn ended after saving the spec; approval came in a later turn
 - [ ] Success criteria are specific and testable
 - [ ] Boundaries (Always/Ask First/Never) are defined
-- [ ] The spec is saved to a file in the repository
 - [ ] If the request bundles several independently testable capabilities, a capability map (module ids, dependency direction, build order) was approved before any module spec was written
 - [ ] Every module spec traces to a module id in the approved map
