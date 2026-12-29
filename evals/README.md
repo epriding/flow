@@ -87,6 +87,10 @@ Only prompts that belong to another *Flow* skill work as negatives. The runner c
 
 **Writing good trigger prompts:** paraphrase how users actually talk; don't copy the description (that's gaming the eval). If a realistic prompt can't rank because the description lacks its vocabulary, that is a real finding — improve the description.
 
+## The session-start rules
+
+`evals/cases/session-start.json` tests [`hooks/session-start.md`](../hooks/session-start.md), which is not a skill. It has no description to route, so its case file has behavioral evals and no `trigger`. Run it with `node scripts/run-evals.js --behavioral session-start`. If Flow is installed on the machine, the agent under test also loads the installed copy of the rules.
+
 ## Adding a skill
 
 Every skill ships with an eval file. When you add `skills/<name>/`, add `evals/cases/<name>.json` with at least 3 positive triggers, 2 negative triggers, and 1 behavioral eval. Execution evals must be backed by `evals/fixtures/<name>/`; use `kind: "dialogue"` only when the skill's deliverable is genuinely the conversation itself. Missing case files, incomplete case counts, unknown kinds, invalid fixture paths, and absent required fixtures are CI errors.

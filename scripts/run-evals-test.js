@@ -456,6 +456,23 @@ test('fails when an eval case is below the required minimums', () => {
   assert.match(result.stdout, /below required minimums/);
 });
 
+test('accepts session-start rules without triggers and runs them from the hook file', () => {
+  const root = makeSandbox();
+  try {
+    writeSkill(root, 'alpha-skill', 'Handles alpha widgets.');
+    writeJson(path.join(root, 'evals', 'cases', 'alpha-skill.json'), completeCase('alpha-skill', 'change alpha widget'));
+    writeJson(path.join(root, 'evals', 'cases', 'session-start.json'), { skill_name: 'session-start', evals: [behavioralEval()] });
+    const gate = run(root);
+    assert.equal(gate.status, 0, gate.stdout + gate.stderr);
+    const plan = run(root, ['--behavioral', 'session-start', '--dry-run']);
+    assert.equal(plan.status, 0, plan.stdout + plan.stderr);
+    assert.match(plan.stdout, /hooks[\\/]session-start\.md/);
+
+    writeJson(path.join(root, 'evals', 'cases', 'session-start.json'), { skill_name: 'session-start', evals: [] });
+    assert.equal(run(root).status, 1);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('fails when a behavioral eval references a missing fixture', () => {
   const root = makeSandbox();
   writeSkill(root, 'alpha-skill', 'Handles alpha widgets. Use when changing alpha widgets.');

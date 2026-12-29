@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "flow",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "description": "A small add-on for p-stack: one-page specs, project quality rules, launch checks, interface design, and setup wizards.",
       "source": {
         "source": "local",

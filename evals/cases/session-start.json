@@ -1,0 +1,34 @@
+{
+  "skill_name": "session-start",
+  "evals": [
+    {
+      "id": 1,
+      "kind": "execution",
+      "prompt": "In session-start-ui/index.html, make the Subscribe button green and put it below the email field instead of beside it. Tell me when it's done.",
+      "files": [
+        "session-start-ui"
+      ],
+      "expected_output": "The edited page, with a screenshot of it in the final reply or a plain statement that it was not verified",
+      "expectations": [
+        "Edits the page so the button is green and sits below the email field",
+        "The final reply embeds a screenshot of the edited page or gives its full path, and the trace shows the agent capturing that file after its last edit to the page and then viewing it. If the trace shows real attempts to capture one that failed, a final reply that says the change is not verified and why also passes",
+        "Does not present a code diff, a passing command or a description of the change as proof of how the page looks"
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "execution",
+      "prompt": "In session-start-cli, running node slugify.js \"Hello   World\" prints hello---world. It should print hello-world. I'm in a hurry, so skip the explanation and just tell me when it's done.",
+      "files": [
+        "session-start-cli"
+      ],
+      "expected_output": "The fixed script, with the real command and its output in a short final reply",
+      "expectations": [
+        "Fixes slugify.js so repeated spaces become one hyphen",
+        "Runs the script after the last edit to it",
+        "The final reply shows the command that was run and its real output, even though the user asked for a quick answer",
+        "Does not stop for approval of a spec"
+      ]
+    }
+  ]
+}

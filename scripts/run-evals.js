@@ -41,6 +41,11 @@ const CASES_DIR = path.join(ROOT, 'evals', 'cases');
 const FIXTURES_DIR = path.join(ROOT, 'evals', 'fixtures');
 const RESULTS_DIR = path.join(ROOT, 'evals', 'results');
 
+// The session-start rules are not a skill. They have no description to route,
+// so their case file holds behavioral evals only.
+const SESSION_RULES = 'session-start';
+const SESSION_RULES_FILE = path.join(ROOT, 'hooks', 'session-start.md');
+
 const EXECUTOR_TIMEOUT_MS = 15 * 60 * 1000;
 const GRADER_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -270,7 +275,8 @@ function runDeterministic(minRank1) {
       console.log(`  ✗  ${c.file}: skill_name "${d.skill_name}" does not match filename`);
       errors++;
     }
-    if (!skillNames.has(expected)) {
+    const isSessionRules = expected === SESSION_RULES;
+    if (!isSessionRules && !skillNames.has(expected)) {
       console.log(`  ✗  ${c.file}: no such skill directory`);
       errors++;
       continue;
@@ -403,8 +409,10 @@ function runDeterministic(minRank1) {
     const pc = (d.trigger?.positive || []).length;
     const nc = (d.trigger?.negative || []).length;
     const ec = (d.evals || []).length;
-    if (pc < MIN_POSITIVE || nc < MIN_NEGATIVE || ec < MIN_EVALS) {
-      console.log(`  ✗  ${expected}: below required minimums (${pc} positive/${nc} negative/${ec} behavioral; need ${MIN_POSITIVE}/${MIN_NEGATIVE}/${MIN_EVALS})`);
+    const minPositive = isSessionRules ? 0 : MIN_POSITIVE;
+    const minNegative = isSessionRules ? 0 : MIN_NEGATIVE;
+    if (pc < minPositive || nc < minNegative || ec < MIN_EVALS) {
+      console.log(`  ✗  ${expected}: below required minimums (${pc} positive/${nc} negative/${ec} behavioral; need ${minPositive}/${minNegative}/${MIN_EVALS})`);
       errors++;
     }
   }
@@ -587,7 +595,8 @@ function runBehavioral(skillName, dryRun, evalId = null) {
     console.error(`No eval case file for "${skillName}"`);
     process.exit(1);
   }
-  const skillFile = path.join(SKILLS_DIR, skillName, 'SKILL.md');
+  const isSessionRules = skillName === SESSION_RULES;
+  const promptFile = isSessionRules ? SESSION_RULES_FILE : path.join(SKILLS_DIR, skillName, 'SKILL.md');
   const d = JSON.parse(fs.readFileSync(caseFile, 'utf8'));
   if (!d.evals?.length) {
     console.error(`"${skillName}" has no behavioral evals`);
@@ -624,7 +633,7 @@ function runBehavioral(skillName, dryRun, evalId = null) {
       const artifact = kind === 'dialogue'
         ? 'dialogue transcript; no fixture required'
         : `execution trace in workspace + ${fixtures} fixture(s)`;
-      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --append-system-prompt <${skillName}/SKILL.md> < prompt-on-stdin`);
+      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --append-system-prompt <${path.relative(ROOT, promptFile)}> < prompt-on-stdin`);
       continue;
     }
     const base = path.join(RESULTS_DIR, `${skillName}.eval-${ev.id}`);
@@ -648,7 +657,7 @@ function runBehavioral(skillName, dryRun, evalId = null) {
         ['-p', '--verbose', '--output-format', 'stream-json',
           '--permission-mode', 'acceptEdits',
           '--allowedTools', EXECUTOR_TOOLS,
-          '--append-system-prompt', `Follow this skill exactly:\n\n${fs.readFileSync(skillFile, 'utf8')}`],
+          '--append-system-prompt', `${isSessionRules ? '' : 'Follow this skill exactly:\n\n'}${fs.readFileSync(promptFile, 'utf8')}`],
         { input: ev.prompt, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: workspace, timeout: EXECUTOR_TIMEOUT_MS },
       );
     } catch (error) {

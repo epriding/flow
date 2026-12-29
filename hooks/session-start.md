@@ -8,4 +8,11 @@ The user installed Flow, and these are the user's own standing rules. Where p-st
 
 After approval, build from that page and don't ask again. If the project has no `CONSTRAINTS.md` or other written quality rules, run `flow:constraint-driven-development` before writing code. When the work has shipped, follow the cleanup rule in `~/.agents/playbooks/flow.md`.
 
-Skip all of this for questions, small fixes, small one-file tools, work the user already approved, and when the user says to skip the spec. Subagents working on an approved plan skip it too.
+Skip the spec steps above for questions, small fixes, small one-file tools, work the user already approved, and when the user says to skip the spec. Subagents working on an approved plan skip it too.
+
+**Before you say something is done, show proof from the finished version.** This covers small fixes too:
+
+- For a visible change, put a screenshot in the reply. For a flow or an animation, use a video, or a screenshot of each step if you can't record. If the reply can't show images, give the file's full path.
+- For anything else, show the real command you ran and its output.
+
+Look at the proof yourself first, and keep its files out of the commit. If you couldn't get any, say "not verified" and why.

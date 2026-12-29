@@ -21,11 +21,12 @@ The script covers Claude Code only. For Codex, this repository includes `.codex-
 
 ## How work runs
 
-The [playbook](playbooks/flow.md) adds three rules to p-stack:
+The [playbook](playbooks/flow.md) adds four rules to p-stack:
 
 1. **Approve before building.** For a new project, a big feature or a multi-phase plan, the agent asks questions if the request is unclear, writes a one-page spec in plain English, and stops until you approve it. It then builds from that page. Small fixes and work you've already approved skip this. A [session-start hook](hooks/session-start.md) puts this rule in front of the agent every session, because agents don't reliably open the playbook.
 2. **Quality rules first.** If a project has no quality rules, the agent sets them up with you before it builds.
-3. **Clean up after.** Once the work has shipped and been checked, the agent moves lasting decisions somewhere permanent and deletes the temporary spec, plans and to-do lists.
+3. **Show proof.** Before the agent says something is done, it shows you the finished version working: a screenshot or video for a visible change, or the real command and its output for anything else. If it couldn't check, it says so. This covers small fixes too, so the session-start hook states it as well.
+4. **Clean up after.** Once the work has shipped and been checked, the agent moves lasting decisions somewhere permanent and deletes the temporary spec, plans and to-do lists.
 
 ## Skills
 
